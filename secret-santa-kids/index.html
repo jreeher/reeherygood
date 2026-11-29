@@ -78,6 +78,17 @@
   .mrscard canvas { margin:0; flex:none; }
   .mrscard .cl { min-height:0; font-size:7px; color:#f2d6a0; }
   .mrscard .tag { font-size:7px; color:#f2c14e; margin-top:6px; }
+  .leader { margin-top:12px; background:#1b2b40; border:3px solid #33506f; border-radius:6px; padding:10px 12px; font-size:8px; line-height:2; text-align:left; }
+  .leader:empty { display:none; }
+  .leader .lbh { color:#f2c14e; margin-bottom:4px; }
+  .leader .lbr { display:flex; justify-content:space-between; color:#c9d6e3; gap:8px; }
+  .leader .lbr.first { color:#fff; }
+  .leader .lbr.me { color:#7fd3ff; }
+  .leader .lbe { color:#9fb3c8; }
+  .savebox { text-align:center; }
+  .savebox input { display:block; width:100%; box-sizing:border-box; margin-top:10px; padding:12px; font:inherit; font-size:12px; text-align:center;
+    color:#1a1c2c; background:#fff; border:3px solid #f2c14e; border-radius:6px; }
+  .savemsg { color:#ff8fa3; margin-top:8px; min-height:10px; }
   .loading { text-align:center; font-size:9px; color:#9fb3c8; margin:30px 0; line-height:2; }
   .panel { background:#1b2b40; border:3px solid #33506f; border-radius:8px; padding:16px; margin:14px 0; font-size:clamp(7px,2.3vw,10px); line-height:2; }
   .panel b { color:var(--gold); font-weight:normal; }
@@ -135,8 +146,8 @@ const LOCK_API = 'https://reeherygood-production.up.railway.app';
 const LOCK_PATH = '/kids';
 
 /* ---------- The draw (scrambled so nobody spoils it by peeking) ---------- */
-const PAIRS = "s/gDqD3LFg==";
-const PKEY = [185,210,69,194,181,105,213];
+const PAIRS = "j59SJdFearQ=";
+const PKEY = [129,183,25,65,85,251,175,81];
 function gifteeOf(i){
   const raw = atob(PAIRS).charCodeAt(i) ^ PKEY[i];
   return ((raw - 31*i - 7) % 251 + 251) % 251;
@@ -151,6 +162,7 @@ const PLAYERS = [
   { name:'Theo',   cls:'Gingerbread Guard',  c:{ H:'#ff8a1f', C:'#2a3a8a', c:'#1c2766', F:'#3fa34d', K:'#5e3a1c', M:'#3fa34d', D:'#33343d' } },
   { name:'Hank',   cls:'Jingle Jumper',      c:{ H:'#3b5bd6', C:'#a8642a', c:'#7a4519', F:'#f2c14e', K:'#d9a85a', M:'#f2c14e', D:'#2a3a5a' } },
   { name:'Lucy',   cls:'Twinkle Twirler',    c:{ H:'#ff6fae', C:'#f2c14e', c:'#c9962a', F:'#8a4fd1', K:'#7a4a2a', M:'#8a4fd1', D:'#4a3060' } },
+  { name:'Jori',   cls:'Candy Cane Comet',   c:{ H:'#1fa3a3', C:'#e84a3a', c:'#b5302a', F:'#ffffff', K:'#4a2a1a', M:'#ffffff', D:'#2a3a4a' } },
 ];
 const MRS = PLAYERS.length;   // Mrs Claus is a bonus player: not in the draw, never locks
 PLAYERS.push({ name:'Mrs Claus', cls:'Bonus runner', mrs:true });
@@ -252,6 +264,9 @@ function heroFrames(p){
 }
 const heroSprites = PLAYERS.map(heroFrames);
 const snowSpr = (() => { const r = paint(SNOWMAN, BASE); return { r, l:flip(r) }; })();
+const bossSpr = (() => { const r = paint(SNOWMAN, Object.assign({}, BASE, { R:'#2f6fd6' })); return { r, l:flip(r) }; })();
+const STAR = ["...YY...","...YY...","YYYYYYYY",".YYYYYY.","..YYYY..",".YY..YY.","YY....YY","........"];
+const starSpr = paint(STAR, BASE);
 const gingerSpr = GINGER_LEGS.map(legs => { const r = paint(GINGER.concat(legs), BASE); return { r, l:flip(r) }; });
 const mintSpr = paint(MINT, BASE), cookieSpr = paint(COOKIE, BASE);
 
@@ -261,28 +276,38 @@ const mintSpr = paint(MINT, BASE), cookieSpr = paint(COOKIE, BASE);
    c  peppermint     k  cookie            s  snowman             j  gingerbread man
    m  moving sled (3 wide, slides right 11 tiles and back)       T  checkpoint tree
    F  candy cane pole            W  workshop (the finish)        P  start
+   Secrets:  b  fake brick (walk through)   q/K/Q  fake brick hiding a peppermint / cookie / secret star
+             o  cloud (land on it from above)   *  secret star   h  hidden block (3 peppermints)   x  hidden block (secret star)
+   Mrs Claus only:  z  snowball snowman (boss)   I  ice gate that melts when the bosses are beaten
 */
 function rows(w, spec){ const out = []; for (let r = 0; r < 14; r++) out.push(spec[r] != null ? spec[r] : (r >= 12 ? '#'.repeat(w) : '.'.repeat(w))); return out; }
+const gate = r => r.slice(0, 25) + 'I' + r.slice(26);
+const ARENA = rows(28, { 4:'........G...................', 8:'......oooo.....oooo.........', 11:'..T.....z.......z...........' });
+for (let r = 0; r < 12; r++) ARENA[r] = gate(ARENA[r]);
 const CHUNKS = [
+  // secret gingerbread house, left of the start: the wall by the peppermint is fake
+  rows(12, { 5:'....BBBB....', 6:'...BBBBBB...', 7:'..BBBBBBBB..', 8:'.BbbbbbbbbB.', 9:'.BbbbQbbbbB.',
+             10:'.BbKbbbbbbb.', 11:'.Bbqqqqqqbbc' }),
   rows(22, { 7:'...........c.c.c......', 9:'......g...BgBgB.......', 11:'..P...................' }),
   rows(20, { 10:'..........CC........', 11:'.....s....CC.....s..' }),
-  rows(16, { 7:'......c.c.......', 12:'#####..#########', 13:'#####..#########' }),
+  rows(16, { 7:'......c.c.......', 8:'....h...........', 12:'#####..#########', 13:'#####..#########' }),
   rows(8,  { 11:'...T....' }),
   rows(26, { 6:'...........ccc............', 8:'..........=====...........', 9:'......c............c......',
              10:'.....===..........===.....', 12:'###....................###', 13:'###....................###' }),
-  rows(24, { 5:'.............ccccc......', 8:'........gGg.............', 11:'...j.........S......j...' }),
-  rows(20, { 6:'........cc..........', 8:'.......B..B.........', 9:'......BB..BB........', 10:'.....BBB..BBB.......',
+  rows(24, { 2:'.................c.....c', 3:'...............ooooo..oo', 5:'.............ccccc......', 8:'........gGg.............', 11:'...j.........S......j...' }),
+  rows(20, { 2:'.....c.....*........', 3:'oo..ooo..oooo.......', 6:'........cc..........', 8:'.......B..B.........', 9:'......BB..BB........', 10:'.....BBB..BBB.......',
              11:'....BBBB..BBBB...s..', 12:'########..##########', 13:'########..##########' }),
   rows(6,  { 11:'..T...' }),
   rows(26, { 8:'.........c..c..c..........', 10:'......m...................', 12:'####..................####', 13:'####..................####' }),
-  rows(22, { 7:'...........ccc........', 9:'..........BgB.........', 11:'....j.......s....j....' }),
+  rows(22, { 7:'...........ccc........', 8:'......x...............', 9:'..........BgB.........', 11:'....j.......s....j....' }),
   rows(30, { 5:'.......c......................', 7:'......BB......................', 8:'.....BBB......................',
              9:'....BBBB......................', 10:'...BBBBB......................', 11:'..BBBBBB....F.....W...........' }),
 ];
+CHUNKS.splice(CHUNKS.length - 1, 0, ARENA);   // the Snowball Gang's yard, just before the last stairs
 const LEVEL_ROWS = []; for (let r = 0; r < 14; r++) LEVEL_ROWS.push(CHUNKS.map(ch => ch[r]).join(''));
 const TILE = 16, ROWS = 14, VW = 240, VH = 224;
 const LW = LEVEL_ROWS[0].length;
-const SOLID = new Set(['#','B','C','=','g','G','u','S','F']);
+const SOLID = new Set(['#','B','C','=','g','G','u','S','F','I']);
 
 /* ---------- Sound ---------- */
 const Snd = {
@@ -372,6 +397,22 @@ const Lock = {
     if (r.status === 409) return 'locked'; if (!r.ok) throw new Error('bad'); return 'ok';
   },
 };
+/* Mrs Claus best-times leaderboard (on the same server, kept apart from the locks) */
+const NAME_KEY = 'kids-lb-name';
+const Board = {
+  async top(){ if (!LOCK_API) return null; const r = await fetch(Lock.base() + '/leaderboard', { cache:'no-store' }); if (!r.ok) throw new Error('bad'); const j = await r.json(); return Array.isArray(j.top) ? j.top : []; },
+  async run(){ if (!LOCK_API) return null; const r = await fetch(Lock.base() + '/run', { method:'POST' }); if (!r.ok) throw new Error('bad'); return (await r.json()).run; },
+  async save(run, name, ticks){
+    const r = await fetch(Lock.base() + '/score', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ run, name, ticks }) });
+    let j = {}; try { j = await r.json(); } catch(e){} if (!r.ok) throw Object.assign(new Error(j.error || 'bad'), { status:r.status }); return j;
+  },
+};
+const cleanName = v => String(v).replace(/[^A-Za-z0-9 .'!-]/g, '').replace(/\s+/g, ' ').slice(0, 14);
+function boardHtml(top, me){
+  if (!top || !top.length) return '<div class="lbh">🏆 FASTEST MRS CLAUS</div><div class="lbe">No times yet. Be the first!</div>';
+  return '<div class="lbh">🏆 FASTEST MRS CLAUS</div>' + top.map((r, k) =>
+    `<div class="lbr${k ? '' : ' first'}${me && r.name.toLowerCase() === me.toLowerCase() ? ' me' : ''}"><span>${k < 3 ? ['🥇','🥈','🥉'][k] : (k + 1) + '.'} ${esc(r.name)}</span><span>${fmtTime(r.ticks)}</span></div>`).join('');
+}
 const MRS_BEST = 'kids-mrs-claus-best-v1';
 function mrsBest(){ try { return +localStorage.getItem(MRS_BEST) || 0; } catch(e){ return 0; } }
 function mrsRecord(t){ try { const b = mrsBest(); if (!b || t < b){ localStorage.setItem(MRS_BEST, String(t)); return true; } } catch(e){} return false; }
@@ -388,12 +429,26 @@ const rand = (a, b) => a + Math.random()*(b - a);
 function newGame(pi){
   const grid = LEVEL_ROWS.map(r => r.split(''));
   const g = { pi, p:PLAYERS[pi], grid, enemies:[], mints:[], pops:[], parts:[], movers:[], cps:[], texts:[], bumps:{}, springs:{},
-    mintCount:0, mintTotal:0, ticks:0, camX:0, pole:null, shop:null, party:0, fade:0, oops:0 };
+    mintCount:0, mintTotal:0, ticks:0, camX:0, pole:null, shop:null, party:0, fade:0, oops:0,
+    stars:0, starTotal:0, balls:[], bosses:[], gateCols:[], arenaX:0, arenaSeen:false, gateOpen:false,
+    chimT:0, chimDone:false, idle:0, shiver:0, sleigh:null, sleighT:600 + Math.floor(rand(0, 600)), finishTicks:0 };
+  const mrs = !!PLAYERS[pi].mrs;
   let start = { x:32, y:176 };
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < LW; x++){
     const t = grid[y][x], px = x*TILE, py = y*TILE;
     if (t === 'P'){ start = { x:px + 3, y:py + 2 }; grid[y][x] = '.'; }
     else if (t === 'c'){ g.mints.push({ x:px + 4, y:py + 4, got:false, kind:'mint' }); g.mintTotal++; grid[y][x] = '.'; }
+    else if (t === 'q'){ g.mints.push({ x:px + 4, y:py + 4, got:false, kind:'mint' }); g.mintTotal++; grid[y][x] = 'b'; }
+    else if (t === 'K'){ g.mints.push({ x:px + 4, y:py + 4, got:false, kind:'cookie' }); grid[y][x] = 'b'; }
+    else if (t === 'Q' || t === '*'){ g.mints.push({ x:px + 4, y:py + 4, got:false, kind:'star' }); g.starTotal++; grid[y][x] = t === 'Q' ? 'b' : '.'; }
+    else if (t === 'x') g.starTotal++;
+    else if (t === 'z'){
+      grid[y][x] = '.';
+      if (mrs){ g.bosses.push({ type:'boss', x:px + 1, y:py, w:13, h:16, vx:.5, vy:0, home:px + 1, hp:2, hurtT:0, alive:true, dead:0, t:0,
+        throwT:40 + Math.floor(rand(0, 60)), hopT:90 + Math.floor(rand(0, 90)), drop:0, face:-1 });
+        g.enemies.push(g.bosses[g.bosses.length - 1]); if (!g.arenaX || px < g.arenaX) g.arenaX = px; }
+    }
+    else if (t === 'I'){ if (mrs) g.gateCols.push([x, y]); else grid[y][x] = '.'; }
     else if (t === 'k'){ g.mints.push({ x:px + 4, y:py + 4, got:false, kind:'cookie' }); grid[y][x] = '.'; }
     else if (t === 's'){ g.enemies.push({ type:'snow', x:px + 1, y:py, w:13, h:16, vx:-.35, vy:0, alive:true, dead:0 }); grid[y][x] = '.'; }
     else if (t === 'j'){ g.enemies.push({ type:'ginger', x:px + 2, y:py, w:11, h:16, vx:-.6, vy:0, alive:true, dead:0 }); grid[y][x] = '.'; }
@@ -404,6 +459,8 @@ function newGame(pi){
     else if (t === 'W'){ g.shop = { x:px - 32, y:py + TILE, door:px + 8 }; grid[y][x] = '.'; }
   }
   g.respawn = { x:start.x, y:start.y };
+  g.camX = clamp(start.x - VW*.4, 0, LW*TILE - VW);
+  if (!g.bosses.length) g.gateOpen = true;
   g.P = { x:start.x, y:start.y, w:10, h:14, vx:0, vy:0, ground:false, face:1, coyote:0, buf:0, inv:0, hearts:3, walkT:0, jumpT:0, on:null, hidden:false };
   return g;
 }
@@ -419,14 +476,17 @@ function moveX(o){
   return false;
 }
 function moveY(o){ // returns { land, head:[tx,ty] }
+  const prevTop = o.y, prevBottom = o.y + o.h;
   o.y += o.vy;
   const l = Math.floor(o.x/TILE), r = Math.floor((o.x + o.w - .01)/TILE);
   if (o.vy > 0){
     const ty = Math.floor((o.y + o.h - .01)/TILE);
-    for (let tx = l; tx <= r; tx++) if (solid(tx, ty)){ o.y = ty*TILE - o.h; o.vy = 0; return { land:true, ty }; }
+    for (let tx = l; tx <= r; tx++) if (solid(tx, ty) || (tileAt(tx, ty) === 'o' && !o.drop && prevBottom <= ty*TILE + .01)){ o.y = ty*TILE - o.h; o.vy = 0; return { land:true, ty }; }
   } else if (o.vy < 0){
     const ty = Math.floor(o.y/TILE); let hit = null, best = 1e9;
-    for (let tx = l; tx <= r; tx++) if (solid(tx, ty)){ const d = Math.abs((tx*TILE + 8) - (o.x + o.w/2)); if (d < best){ best = d; hit = [tx, ty]; } }
+    // hidden blocks only show up when the player bonks them from below
+    const hidden = tx => o === G.P && prevTop >= (ty + 1)*TILE - .01 && (tileAt(tx, ty) === 'h' || tileAt(tx, ty) === 'x');
+    for (let tx = l; tx <= r; tx++) if (solid(tx, ty) || hidden(tx)){ const d = Math.abs((tx*TILE + 8) - (o.x + o.w/2)); if (d < best){ best = d; hit = [tx, ty]; } }
     if (hit){ o.y = (ty + 1)*TILE; o.vy = 0; return { head:hit }; }
   }
   return {};
@@ -452,6 +512,7 @@ function hurt(fromX){
 function oops(msg){
   const P = G.P; Snd.oops(); G.fade = 30; G.oopsCount = (G.oopsCount || 0) + 1;
   Object.assign(P, { x:G.respawn.x, y:G.respawn.y, vx:0, vy:0, hearts:3, inv:90, ground:false, on:null, coyote:0, buf:0 });
+  G.balls = [];
   banner(msg, 'Back to the last tree', 1400); updateHud();
 }
 function stepPlayer(){
@@ -499,6 +560,26 @@ function stepPlayer(){
   if (P.ground && !wasGround && P.vy === 0) {}
   P.walkT = P.ground && Math.abs(P.vx) > .2 ? P.walkT + Math.abs(P.vx) : 0;
   if (P.inv > 0) P.inv--;
+  // sit on the chimney a while and Santa drops a present
+  if (P.ground && !G.chimDone){
+    const mid = Math.floor((P.x + P.w/2)/TILE), ft = Math.floor((P.y + P.h + 1)/TILE);
+    if (tileAt(mid, ft) === 'C' && tileAt(mid, ft - 1) !== 'C' && !dir){
+      if (++G.chimT === 100){
+        G.chimDone = true; G.mintCount += 5; Snd.jingle(); updateHud();
+        floatText(P.x - 14, P.y - 22, 'HO HO HO!', '#ff5a6e');
+        for (let i = 0; i < 5; i++) G.pops.push({ x:P.x - 12 + i*8, y:P.y - 30 - i*4, vy:-2 - i*.3, life:30 });
+        burst(P.x + 5, P.y - 10, 18, ['#ff5a6e','#f2c14e','#fff','#3fa34d'], 1.8, 40);
+      }
+    } else G.chimT = 0;
+  }
+  // stand still too long and you get chilly
+  if (dir || input.jump || !P.ground) G.idle = 0;
+  else if (++G.idle === 360){ G.idle = 120; G.shiver = 40; floatText(P.x - 4, P.y - 12, 'Brrr!', '#bfe6ff'); Snd.tone(300, .25, 'triangle', .03, 0, .7); }
+  if (G.shiver > 0) G.shiver--;
+  // the Snowball Gang notices you
+  if (G.bosses.length && !G.arenaSeen && P.x > G.arenaX - 7*TILE){
+    G.arenaSeen = true; banner('THE SNOWBALL GANG!', 'Hop on each snowman twice!', 2400); Snd.hurt();
+  }
   // fell in a pit
   if (P.y > VH + 24){ oops('Whoops!'); return; }
   // checkpoints
@@ -513,14 +594,22 @@ function stepPlayer(){
 }
 function collect(m){
   m.got = true;
-  if (m.kind === 'cookie'){ G.P.hearts = Math.min(3, G.P.hearts + 1); Snd.heal(); floatText(m.x - 4, m.y - 6, '♥', '#ff5a6e'); }
+  if (m.kind === 'star'){ G.stars++; Snd.check(); burst(m.x + 4, m.y + 4, 22, ['#f2c14e','#fff2b0','#ffffff'], 2, 40); floatText(m.x - 22, m.y - 10, 'SECRET STAR!', '#f2c14e'); }
+  else if (m.kind === 'cookie'){ G.P.hearts = Math.min(3, G.P.hearts + 1); Snd.heal(); floatText(m.x - 4, m.y - 6, '♥', '#ff5a6e'); }
   else { G.mintCount++; Snd.mint(); burst(m.x + 4, m.y + 4, 5, ['#fff','#d63a3a'], 1, 18); }
   updateHud();
 }
 function bumpTile(tx, ty){
   const t = tileAt(tx, ty);
   G.bumps[tx + ',' + ty] = 8;
-  if (t === 'g' || t === 'G'){
+  if (t === 'h'){
+    G.grid[ty][tx] = 'u'; G.mintCount += 3; updateHud(); Snd.heal(); floatText(tx*TILE - 6, ty*TILE - 22, 'SECRET!', '#7fd3ff');
+    for (let i = 0; i < 3; i++) G.pops.push({ x:tx*TILE + 4 + (i - 1)*8, y:ty*TILE - 8, vy:-3.2 - i*.4, life:26 + i*4 });
+  } else if (t === 'x'){
+    G.grid[ty][tx] = 'u'; Snd.heal(); floatText(tx*TILE - 6, ty*TILE - 22, 'SECRET!', '#7fd3ff');
+    const st = { x:tx*TILE + 4, y:ty*TILE - 12, got:false, kind:'star' }; G.mints.push(st); collect(st);
+    G.pops.push({ x:tx*TILE + 4, y:ty*TILE - 8, vy:-3.4, life:30, star:true });
+  } else if (t === 'g' || t === 'G'){
     G.grid[ty][tx] = 'u'; Snd.mint();
     if (t === 'g'){ G.pops.push({ x:tx*TILE + 4, y:ty*TILE - 8, vy:-3.2, life:26 }); G.mintCount++; updateHud(); }
     else G.mints.push({ x:tx*TILE + 4, y:ty*TILE - 10, got:false, kind:'cookie', rise:8 });
@@ -534,10 +623,64 @@ function squish(e, flipped){
   e.alive = false; e.dead = 40; e.flipped = !!flipped; Snd.stomp();
   burst(e.x + e.w/2, e.y + 6, 12, e.type === 'snow' ? ['#fff','#dfe9f5','#bfe6ff'] : ['#b8733a','#fff','#8a4f22']);
 }
+function stepBoss(e){
+  const P = G.P;
+  if (!G.arenaSeen) return;
+  e.t++; if (e.hurtT > 0) e.hurtT--; if (e.drop > 0) e.drop--;
+  e.face = P.x + P.w/2 < e.x + e.w/2 ? -1 : 1;
+  // shuffle back and forth around home
+  if (moveX(e) || Math.abs(e.x - e.home) > 18) { e.vx = -e.vx; e.x = clamp(e.x, e.home - 18, e.home + 18); }
+  e.vy = Math.min(4, e.vy + .25);
+  const res = moveY(e); e.ground = !!res.land;
+  // hop up onto the cloud, or drop back down through it
+  if (e.ground && --e.hopT <= 0){
+    const under = tileAt(Math.floor((e.x + e.w/2)/TILE), res.ty);
+    if (under === 'o' && Math.random() < .55){ e.drop = 12; e.vy = .5; }
+    else e.vy = -6.6;
+    e.hopT = 80 + Math.floor(rand(0, 110));
+  }
+  // lob a snowball where you're standing
+  if (--e.throwT <= 0){
+    e.throwT = 70 + Math.floor(rand(0, 50));
+    if (Math.abs(P.x - e.x) < 200 && mode === 'play'){
+      const bx = e.x + e.w/2, by = e.y + 3;
+      G.balls.push({ x:bx, y:by, vx:clamp((P.x + P.w/2 - bx)/43, -2.4, 2.4), vy:-4.3, life:240 });
+      e.arm = 10; Snd.tone(500, .08, 'triangle', .03, 0, .6);
+    }
+  }
+  if (e.arm > 0) e.arm--;
+  if (mode === 'play' && overlap(P, e)){
+    const feet = P.y + P.h;
+    if (P.vy >= 0 && feet - e.y <= Math.max(7, P.vy + 4)){
+      P.vy = input.jump ? -5.4 : -4; P.jumpT = input.jump ? 12 : 0; P.ground = false;
+      if (e.hurtT > 0) return;
+      e.hp--; e.hurtT = 50;
+      if (e.hp <= 0){ squish(e); floatText(e.x - 4, e.y - 8, 'SPLAT!', '#fff'); bossDown(); }
+      else { Snd.stomp(); floatText(e.x, e.y - 8, 'OOF!', '#fff'); burst(e.x + e.w/2, e.y + 4, 10, ['#fff','#bfe6ff']); }
+    } else if (e.hurtT <= 0 && overlap(P, { x:e.x + 2, y:e.y + 3, w:e.w - 4, h:e.h - 3 })) hurt(e.x + e.w/2);
+  }
+}
+function bossDown(){
+  if (G.gateOpen || G.bosses.some(b => b.alive)) return;
+  G.gateOpen = true; Snd.check(); setTimeout(() => Snd.jingle(), 400);
+  for (const [x, y] of G.gateCols){ G.grid[y][x] = '.'; burst(x*TILE + 8, y*TILE + 8, 6, ['#9fdcff','#ffffff','#d8f3ff'], 1.4, 34); }
+  banner('YOU BEAT THE GANG!', 'The ice gate melted. Run!', 2200);
+}
+function stepBalls(){
+  const P = G.P;
+  G.balls = G.balls.filter(b => {
+    b.x += b.vx; b.vy = Math.min(4.5, b.vy + .2); b.y += b.vy;
+    const tx = Math.floor(b.x/TILE), ty = Math.floor(b.y/TILE);
+    if (--b.life <= 0 || b.y > VH + 10 || (b.vy > 0 && solid(tx, ty))){ burst(b.x, b.y - 2, 6, ['#fff','#dfe9f5'], 1, 18); return false; }
+    if (mode === 'play' && overlap(P, { x:b.x - 3, y:b.y - 3, w:6, h:6 })){ hurt(b.x); burst(b.x, b.y, 8, ['#fff','#dfe9f5'], 1.2, 20); return false; }
+    return true;
+  });
+}
 function stepEnemies(){
   const P = G.P;
   for (const e of G.enemies){
     if (!e.alive){ if (e.dead > 0) e.dead--; continue; }
+    if (e.type === 'boss'){ stepBoss(e); continue; }
     if (e.x > G.camX + VW + 48 || e.x + e.w < G.camX - 64) continue;   // asleep offscreen
     e.t = (e.t || 0) + 1;
     if (moveX(e)) e.vx = -e.vx;
@@ -568,6 +711,7 @@ function stepMovers(){
 /* ---------- Finish ---------- */
 function grabPole(){
   const P = G.P, pole = G.pole; pole.grabbed = true; mode = 'pole'; Snd.stopMusic(); Snd.pole();
+  G.finishTicks = G.ticks; G.balls = []; G.sleigh = null;
   P.x = pole.x - P.w - 1; P.vx = 0; P.vy = 0; P.face = 1;
   if (P.y + P.h > pole.base) P.y = pole.base - P.h;   // grabbed from the ground: hop onto the base
   const h = (pole.base - (P.y + P.h))/(pole.base - pole.top);
@@ -595,12 +739,19 @@ function stepFinish(){
   }
 }
 
+/* ---------- Santa's sleigh flies past now and then ---------- */
+function stepSleigh(){
+  if (G.sleigh){ G.sleigh.x -= 1.3; if (G.sleigh.x < -90) G.sleigh = null; return; }
+  if (--G.sleighT <= 0){ G.sleighT = 1500 + Math.floor(rand(0, 1200)); G.sleigh = { x:VW + 20, y:14 + Math.floor(rand(0, 30)) };
+    Snd.seq([1319, 0, 1568, 0, 1319], .09, 'triangle'); }
+}
+
 /* ---------- Update ---------- */
 function step(){
   if (!G) return;
   readInput();
   G.ticks++; T++;
-  if (mode === 'play'){ stepMovers(); stepPlayer(); stepEnemies(); }
+  if (mode === 'play'){ stepMovers(); stepPlayer(); stepEnemies(); stepBalls(); stepSleigh(); }
   else if (mode === 'pole' || mode === 'walk' || mode === 'party'){ stepMovers(); stepEnemies(); stepFinish(); }
   input.jumpPressed = false;
   for (const k in G.bumps) if (--G.bumps[k] <= 0) delete G.bumps[k];
@@ -610,6 +761,7 @@ function step(){
   G.texts = G.texts.filter(t => { t.y -= .5; return --t.life > 0; });
   for (const m of G.mints) if (m.rise > 0){ m.y -= 1; m.rise--; }
   if (G.fade > 0) G.fade--;
+  if (mode === 'play' && G.stars !== G.hudStars){ G.hudStars = G.stars; updateHud(); }
   // camera
   const target = clamp(G.P.x - VW*.4, 0, LW*TILE - VW);
   G.camX += (target - G.camX)*.2; if (Math.abs(target - G.camX) < .3) G.camX = target;
@@ -679,6 +831,10 @@ tileSprite('used', x => { x.fillStyle = '#6a7894'; x.fillRect(1, 3, 14, 13); x.f
 tileSprite('spring', x => { x.fillStyle = '#3a5a8a'; x.fillRect(1, 12, 14, 4); x.fillStyle = '#fff'; for (let i = 0; i < 4; i++){ x.fillRect(3, 5 + i*2, 10, 1); } x.fillStyle = '#d63a3a'; for (let i = 0; i < 4; i++) x.fillRect(3, 6 + i*2, 10, 1);
   x.fillStyle = '#f2c14e'; x.fillRect(0, 2, 16, 3); x.fillStyle = '#fff2b0'; x.fillRect(0, 2, 16, 1); });
 tileSprite('springDown', x => { x.fillStyle = '#3a5a8a'; x.fillRect(1, 12, 14, 4); x.fillStyle = '#d63a3a'; x.fillRect(3, 10, 10, 2); x.fillStyle = '#fff'; x.fillRect(3, 9, 10, 1); x.fillStyle = '#f2c14e'; x.fillRect(0, 7, 16, 3); });
+tileSprite('cloud', x => { x.fillStyle = '#ffffff'; x.fillRect(0, 3, 16, 6); x.fillRect(2, 1, 6, 2); x.fillRect(9, 0, 5, 3);
+  x.fillStyle = '#cfe3f7'; x.fillRect(0, 8, 16, 2); x.fillStyle = '#ffffff'; x.fillRect(3, 9, 4, 1); x.fillRect(10, 9, 3, 1); });
+tileSprite('gate', x => { x.fillStyle = '#7fc8f0'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#c8ecff'; x.fillRect(2, 0, 3, 16); x.fillRect(9, 0, 1, 16);
+  x.fillStyle = '#4f9ccc'; x.fillRect(13, 0, 3, 16); x.fillStyle = '#ffffff'; x.fillRect(3, 4, 1, 3); x.fillRect(10, 10, 1, 2); });
 tileSprite('base', x => { x.fillStyle = '#e8e0d0'; x.fillRect(1, 2, 14, 14); x.fillStyle = '#b8ac98'; x.fillRect(1, 14, 14, 2); x.fillRect(13, 2, 2, 14); x.fillStyle = '#d63a3a'; x.fillRect(1, 6, 14, 3); });
 
 function drawTile(t, tx, ty, sx, sy){
@@ -691,6 +847,32 @@ function drawTile(t, tx, ty, sx, sy){
   else if (t === 'u') ctx.drawImage(TILES.used, sx, sy);
   else if (t === 'S') ctx.drawImage(G.springs[tx + ',' + ty] ? TILES.springDown : TILES.spring, sx, sy);
   else if (t === 'F') ctx.drawImage(TILES.base, sx, sy);
+  else if (t === 'o') ctx.drawImage(TILES.cloud, sx, sy + 3);
+  else if (t === 'I') ctx.drawImage(TILES.gate, sx, sy);
+  else if ((t === 'h' || t === 'x') && (T + tx*37) % 300 < 6){ ctx.fillStyle = '#ffffff'; ctx.fillRect(sx + 7, sy + 6, 2, 2); ctx.fillRect(sx + 6, sy + 7, 4, 0); }
+}
+// fake bricks are drawn over everything; they fade when you're inside the secret house
+function drawFakeBricks(c0, c1){
+  const P = G.P, inside = tileAt(Math.floor((P.x + P.w/2)/TILE), Math.floor((P.y + P.h/2)/TILE)) === 'b';
+  ctx.globalAlpha = inside ? .3 : 1;
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = c0; tx <= c1; tx++) if (G.grid[ty][tx] === 'b') ctx.drawImage(TILES.brick, Math.round(tx*TILE - G.camX), ty*TILE);
+  ctx.globalAlpha = 1;
+}
+function drawSleigh(){
+  const s = G.sleigh; if (!s) return; const x = Math.round(s.x), y = s.y + Math.round(Math.sin(T*.08)*2);
+  // two reindeer, a red sleigh, and Santa
+  for (let i = 0; i < 2; i++){ const rx = x + i*14; ctx.fillStyle = '#8a5a2b'; ctx.fillRect(rx, y + 4, 9, 4); ctx.fillRect(rx - 2, y + 2, 3, 3);
+    ctx.fillRect(rx + 1, y + 8, 1, 2 + (T >> 3) % 2); ctx.fillRect(rx + 7, y + 8, 1, 3 - (T >> 3) % 2); ctx.fillStyle = '#d9b07a'; ctx.fillRect(rx - 2, y, 1, 2); ctx.fillRect(rx, y - 1, 1, 3);
+    if (i === 0){ ctx.fillStyle = '#ff3a3a'; ctx.fillRect(rx - 3, y + 3, 2, 2); } }
+  ctx.fillStyle = '#d9b07a'; ctx.fillRect(x + 9, y + 6, 22, 1);
+  ctx.fillStyle = '#c8283c'; ctx.fillRect(x + 31, y + 4, 14, 6); ctx.fillStyle = '#f2c14e'; ctx.fillRect(x + 30, y + 10, 17, 1); ctx.fillRect(x + 30, y + 9, 1, 2);
+  ctx.fillStyle = '#d63a3a'; ctx.fillRect(x + 34, y - 2, 6, 6); ctx.fillStyle = '#fff'; ctx.fillRect(x + 33, y - 3, 8, 2); ctx.fillRect(x + 34, y + 2, 4, 2);
+  ctx.fillStyle = '#f2c9a0'; ctx.fillRect(x + 34, y, 3, 2);
+  if (s.x < VW - 40 && s.x > 40){ ctx.font = '6px "Press Start 2P", monospace'; ctx.fillStyle = '#000'; ctx.fillText('HO HO HO!', x + 25, y - 13); ctx.fillStyle = '#fff'; ctx.fillText('HO HO HO!', x + 24, y - 14); }
+}
+function drawBalls(){
+  for (const b of G.balls){ const x = Math.round(b.x - G.camX), y = Math.round(b.y);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 3, y - 2, 6, 4); ctx.fillRect(x - 2, y - 3, 4, 6); ctx.fillStyle = '#bfd6ee'; ctx.fillRect(x, y + 1, 2, 2); }
 }
 function drawPole(){
   const p = G.pole; if (!p) return; const x = Math.round(p.x - G.camX);
@@ -761,6 +943,16 @@ function drawEnemy(e){
     ctx.globalAlpha = 1; return;
   }
   const bob = Math.floor((e.t || 0)/12) % 2;
+  if (e.type === 'boss'){
+    if (e.hurtT > 0 && Math.floor(e.hurtT/4) % 2) return;
+    ctx.drawImage(e.face > 0 ? bossSpr.r : bossSpr.l, x, y);
+    // cross eyebrows and a snowball in hand
+    ctx.fillStyle = '#1a1c2c'; const ex = e.face > 0 ? 0 : -1; ctx.fillRect(x + 3 + ex, y + 3, 2, 1); ctx.fillRect(x + 7 + ex, y + 3, 2, 1);
+    ctx.fillStyle = '#5e3a1c'; const hx = e.face > 0 ? x + 13 : x - 4; ctx.fillRect(hx, y + 9 - (e.arm > 0 ? 3 : 0), 4, 1);
+    if (!(e.arm > 0)){ ctx.fillStyle = '#fff'; ctx.fillRect(hx + (e.face > 0 ? 3 : -1), y + 6, 3, 3); }
+    for (let i = 0; i < e.hp; i++){ ctx.fillStyle = '#ff5a6e'; ctx.fillRect(x + 3 + i*5, y - 6, 3, 3); }
+    return;
+  }
   if (e.type === 'snow'){
     ctx.fillStyle = '#5e3a1c'; const ax = e.vx > 0 ? 1 : 0;
     ctx.fillRect(x - 3, y + 9 - bob, 4, 1); ctx.fillRect(x - 4, y + 8 - bob, 1, 1); ctx.fillRect(x + 13, y + 9 + bob - 1, 4, 1); ctx.fillRect(x + 17, y + 7 + bob, 1, 1);
@@ -779,7 +971,7 @@ function drawPlayer(){
   else if (!P.ground) f = 'jump';
   else if (Math.abs(P.vx) > .2) f = Math.floor(P.walkT/7) % 2 ? 'walk1' : 'walk2';
   const img = spr[f][P.face < 0 ? 'l' : 'r'];
-  ctx.drawImage(img, Math.round(P.x - 1 - G.camX), Math.round(P.y - 2));
+  ctx.drawImage(img, Math.round(P.x - 1 - G.camX) + (G.shiver > 0 ? (T % 4 < 2 ? -1 : 1) : 0), Math.round(P.y - 2));
 }
 function render(){
   if (!G){ ctx.fillStyle = '#08142e'; ctx.fillRect(0, 0, VW, VH); return; }
@@ -790,6 +982,7 @@ function render(){
   const lay = (img, k, y) => { const o = ((-cx*k) % img.width + img.width) % img.width; ctx.drawImage(img, o - img.width, y); ctx.drawImage(img, o, y); };
   lay(MOUNTAINS, .12, 70); lay(HILLS, .3, 96); lay(NEAR, .55, 120);
   ctx.fillStyle = 'rgba(8,20,46,.18)'; ctx.fillRect(0, 0, VW, VH);
+  drawSleigh();
   // world
   const c0 = Math.floor(cx/TILE), c1 = Math.min(LW - 1, c0 + Math.ceil(VW/TILE) + 1);
   for (let ty = 0; ty < ROWS; ty++) for (let tx = c0; tx <= c1; tx++){
@@ -806,12 +999,15 @@ function render(){
   }
   drawShop(); G.cps.forEach(drawTree); drawPole();
   for (const m of G.mints) if (!m.got){ const sx = m.x - cx; if (sx < -10 || sx > VW + 10) continue;
-    if (m.kind === 'cookie') ctx.drawImage(cookieSpr, Math.round(sx), Math.round(m.y + Math.sin(T*.08)*1.5));
+    if (m.kind === 'star') ctx.drawImage(starSpr, Math.round(sx), Math.round(m.y + Math.sin(T*.1)*1.5));
+    else if (m.kind === 'cookie') ctx.drawImage(cookieSpr, Math.round(sx), Math.round(m.y + Math.sin(T*.08)*1.5));
     else { const w = Math.max(1, Math.round(Math.abs(Math.cos(T*.06 + m.x*.01))*8)); ctx.drawImage(mintSpr, Math.round(sx + 4 - w/2), Math.round(m.y), w, 8); } }
-  for (const p of G.pops) ctx.drawImage(mintSpr, Math.round(p.x - cx), Math.round(p.y));
+  for (const p of G.pops) ctx.drawImage(p.star ? starSpr : mintSpr, Math.round(p.x - cx), Math.round(p.y));
   G.movers.forEach(drawMover);
   G.enemies.forEach(drawEnemy);
   drawPlayer();
+  drawBalls();
+  drawFakeBricks(c0, c1);
   for (const p of G.parts){ ctx.globalAlpha = Math.min(1, p.life/p.max*1.5); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - cx), Math.round(p.y), 2, 2); }
   ctx.globalAlpha = 1;
   ctx.font = '6px "Press Start 2P", monospace'; ctx.textBaseline = 'top';
@@ -830,7 +1026,7 @@ function updateHud(){
   if (!G) return; const P = G.P;
   const hearts = '♥'.repeat(Math.max(0, P.hearts)) + '<i>' + '♥'.repeat(3 - Math.max(0, P.hearts)) + '</i>';
   hudEl.innerHTML = `<div class="box"><div>${esc(G.p.name.toUpperCase())}</div><div class="hearts">${hearts}</div></div>` +
-    `<div class="box" style="text-align:right"><div class="mints">🍬 ${G.mintCount}</div>${G.p.mrs ? `<div class="time">${fmtTime(G.ticks)}</div>` : ''}</div>`;
+    `<div class="box" style="text-align:right"><div class="mints">🍬 ${G.mintCount}</div>${G.stars ? `<div class="mints">⭐ ${G.stars}</div>` : ''}${G.p.mrs ? `<div class="time">${fmtTime(G.finishTicks || G.ticks)}</div>` : ''}</div>`;
 }
 
 /* ---------- Main loop ---------- */
@@ -845,29 +1041,67 @@ function frame(now){
 const revealEl = document.getElementById('reveal');
 function finale(){
   showHud(false);
+  const allMints = G.mints.every(m => m.kind !== 'mint' || m.got) && !G.grid.some(r => r.includes('g'));
+  const extras = `Secret stars: <b>${G.stars} / ${G.starTotal}</b>${G.stars === G.starTotal ? ' 🌟 You found them all!' : ''}` +
+    (allMints ? '<br>🍬 You found every peppermint!' : '');
   if (G.p.mrs){
-    const t = G.ticks, best = mrsBest(), rec = mrsRecord(t);
+    const t = G.finishTicks || G.ticks, best = mrsBest(), rec = mrsRecord(t);
     revealEl.innerHTML = `
       <h1 class="title">HOORAY!<span>Mrs Claus made it home</span></h1>
-      <div class="scroll">Time: <b>${fmtTime(t)}</b><br>Peppermints: <b>${G.mintCount} / ${G.mintTotal}</b><br><br>
-        ${rec ? (best ? '🏆 New best time on this phone!' : '🏆 First run on this phone!') : 'Best on this phone: ' + fmtTime(best)}<br><br>
-        Mrs Claus isn't in the draw, so there's no name here. Play as much as you like!</div>
+      <div class="scroll">Time: <b>${fmtTime(t)}</b><br>Peppermints: <b>${G.mintCount}</b><br>${extras}<br><br>
+        ${rec ? (best ? '🏆 New best time on this phone!' : '🏆 First run on this phone!') : 'Best on this phone: ' + fmtTime(best)}</div>
+      <div class="panel savebox" id="savebox">
+        <label for="lbname">Put your time on the leaderboard:</label>
+        <input id="lbname" type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name">
+        <button class="big" type="button" id="savetime">💾 SAVE MY TIME</button>
+        <div class="savemsg" id="savemsg"></div>
+      </div>
+      <div class="leader" id="lbList"></div>
       <button class="big" type="button" id="again">🔁 RUN AGAIN</button>
       <button class="big ghost" type="button" onclick="location.reload()">Back to start</button>`;
     revealEl.classList.add('show');
     document.getElementById('again').onclick = () => { revealEl.classList.remove('show'); startGame(MRS); };
+    setupSave(t);
     return;
   }
   revealEl.innerHTML = `
     <h1 class="title">YOU DID IT!<span>Santa left you a letter</span></h1>
     <div class="scroll">
-      ${esc(G.p.name)}, you found <b>${G.mintCount}</b> peppermints!<br><br>
+      ${esc(G.p.name)}, you found <b>${G.mintCount}</b> peppermints!<br>${extras}<br><br>
       Santa's letter shows your Secret Santa name <b class="warn">ONE TIME ONLY</b>.<br><br>
       Get a grown-up with a pen before you open it!
     </div>
     <button class="big red" id="unseal" type="button">🎁 OPEN SANTA'S LETTER</button>`;
   revealEl.classList.add('show');
   document.getElementById('unseal').onclick = unseal;
+}
+function setupSave(t){
+  const g = G, inp = document.getElementById('lbname'), btn = document.getElementById('savetime'), msg = document.getElementById('savemsg'), list = document.getElementById('lbList');
+  const box = document.getElementById('savebox');
+  if (!LOCK_API){ box.remove(); return; }
+  try { inp.value = localStorage.getItem(NAME_KEY) || ''; } catch(e){}
+  inp.oninput = () => { const v = cleanName(inp.value); if (v !== inp.value) inp.value = v; };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') btn.click(); ev.stopPropagation(); };
+  inp.onkeyup = ev => ev.stopPropagation();
+  Board.top().then(top => { list.innerHTML = boardHtml(top); }).catch(() => {});
+  btn.onclick = async () => {
+    const name = cleanName(inp.value).trim();
+    if (!name){ msg.textContent = 'Type a name first!'; inp.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Saving...'; msg.textContent = '';
+    try {
+      const run = await g.runP;
+      if (!run) throw Object.assign(new Error('norun'), { status:409 });
+      const j = await Board.save(run, name, t);
+      try { localStorage.setItem(NAME_KEY, name); } catch(e){}
+      list.innerHTML = boardHtml(j.top, name);
+      box.innerHTML = j.best < t ? `Saved! ${esc(name)}'s best is still ${fmtTime(j.best)}.` : j.rank ? `🎉 Saved! ${esc(name)} is number ${j.rank}!` : `Saved! Keep going to make the top 10.`;
+    } catch(e){
+      btn.disabled = false; btn.textContent = '💾 SAVE MY TIME';
+      msg.textContent = e.status === 400 && e.message === 'bad name' ? 'Letters and numbers only, please.'
+        : e.status === 409 ? 'This run can\'t be saved. Try another run!' : 'Couldn\'t reach the North Pole. Tap to try again.';
+      if (e.status === 409){ btn.disabled = true; }
+    }
+  };
 }
 async function unseal(){
   if (G.p.mrs) return;
@@ -937,6 +1171,9 @@ async function loadTitle(){
   info.innerHTML = `<div class="nm">MRS CLAUS</div><div class="cl">Bonus runner · not in the draw<br>A little faster and jumps a little higher</div><div class="tag">${best ? '🏆 Best time: ' + fmtTime(best) : 'Race the clock as many times as you like!'}</div>`;
   mb.appendChild(info); mb.onclick = () => { Snd.unlock(); Snd.blip(); showConfirm(MRS); };
   grid.after(mb);
+  const lb = document.createElement('div'); lb.className = 'leader'; mb.after(lb);
+  Board.top().then(top => { if (!top) return; lb.innerHTML = boardHtml(top.slice(0, 3));
+    if (top.length){ info.querySelector('.tag').textContent = `🏆 Record: ${top[0].name}, ${fmtTime(top[0].ticks)}`; } }).catch(() => {});
 }
 function showConfirm(i){
   const p = PLAYERS[i];
@@ -961,6 +1198,7 @@ async function startGame(i){
   // Double-check the lock before starting (Mrs Claus has no lock)
   if (!mrs) try { const l = await Lock.list(); if (l.includes(PLAYERS[i].name)){ confirmEl.classList.remove('show'); loadTitle(); return; } } catch(e){}
   G = newGame(i);
+  if (mrs){ G.runP = Board.run().catch(() => null); G.runP.then(r => { if (!r) G.runP = null; }); }
   confirmEl.classList.remove('show'); titleEl.classList.remove('show'); revealEl.classList.remove('show');
   mode = 'play'; showHud(true); updateHud(); G.fade = 20;
   banner(mrs ? 'MRS CLAUS' : 'GO, ' + PLAYERS[i].name.toUpperCase() + '!', 'Run to the candy cane pole!', 2000);

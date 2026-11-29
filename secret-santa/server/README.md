@@ -41,3 +41,11 @@ Undo a kid's lock (or send `{}` to unlock every kid; the grown-ups' locks stay a
 ```
 curl -X POST https://<your-domain>/kids/reset -H "X-Reset-Token: <token>" -H "Content-Type: application/json" -d '{"name":"Ruby"}'
 ```
+
+### Mrs Claus leaderboard (kids' game)
+
+Best time per name, top 10 shown, in `/data/kids-scores.json`. Remove one name, or send `{}` to wipe it:
+
+```
+curl -X POST https://<your-domain>/kids/reset-scores -H "X-Reset-Token: <token>" -H "Content-Type: application/json" -d '{"name":"Grandpa"}'
+```

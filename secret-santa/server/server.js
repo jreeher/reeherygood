@@ -76,7 +76,7 @@ app.post('/score', (req, res) => {
 });
 
 // ---------- Kids' Secret Santa (own names + own file; never touches the grown-ups' locks) ----------
-const KIDS = ['Everly', 'Jesse', 'Dean', 'Ruby', 'Theo', 'Hank', 'Lucy'];
+const KIDS = ['Everly', 'Jesse', 'Dean', 'Ruby', 'Theo', 'Hank', 'Lucy', 'Jori'];
 const KIDS_FILE = path.join(dataDir, 'kids-locks.json');
 let kidsLocked = new Set();
 try { kidsLocked = new Set(JSON.parse(fs.readFileSync(KIDS_FILE, 'utf8'))); } catch (e) {}
@@ -99,6 +99,52 @@ app.post('/kids/reset', (req, res) => {
   if (name) kidsLocked.delete(name); else kidsLocked.clear();
   saveKids();
   res.json({ ok: true, locked: [...kidsLocked] });
+});
+
+// ---------- Kids' game: Mrs Claus best-times leaderboard (own file) ----------
+// Each run gets a token when it starts; a time only counts if at least that much real time has passed since.
+const KIDS_SCORES = path.join(dataDir, 'kids-scores.json');
+let kidsScores = { best: {} };   // key: lowercase name -> { name, ticks, at }
+try { kidsScores = Object.assign(kidsScores, JSON.parse(fs.readFileSync(KIDS_SCORES, 'utf8'))); } catch (e) {}
+const saveKidsScores = () => fs.writeFileSync(KIDS_SCORES, JSON.stringify(kidsScores));
+const kidsRuns = new Map();   // run token -> start time (memory only)
+const kidsBoard = () => Object.values(kidsScores.best).sort((a, b) => a.ticks - b.ticks || a.at - b.at).slice(0, 10)
+  .map(r => ({ name: r.name, ticks: r.ticks }));
+const cleanName = n => typeof n === 'string' ? n.replace(/\s+/g, ' ').trim() : '';
+
+app.get('/kids/leaderboard', (req, res) => res.json({ top: kidsBoard() }));
+
+app.post('/kids/run', (req, res) => {
+  const now = Date.now();
+  for (const [k, t] of kidsRuns) if (now - t > 3 * 3600e3) kidsRuns.delete(k);
+  if (kidsRuns.size > 1000) kidsRuns.delete(kidsRuns.keys().next().value);
+  const run = require('crypto').randomBytes(9).toString('hex');
+  kidsRuns.set(run, now);
+  res.json({ run });
+});
+
+app.post('/kids/score', (req, res) => {
+  const { run, ticks } = req.body || {};
+  const name = cleanName(req.body && req.body.name);
+  if (!/^[A-Za-z0-9 .'!-]{1,14}$/.test(name)) return res.status(400).json({ error: 'bad name' });
+  if (!Number.isInteger(ticks) || ticks < 1200 || ticks > 216000) return res.status(400).json({ error: 'bad time' });
+  const start = typeof run === 'string' && kidsRuns.get(run);
+  if (!start) return res.status(409).json({ error: 'unknown run' });
+  if (Date.now() - start < ticks / 60 * 1000 - 3000) return res.status(409).json({ error: 'too fast' });
+  kidsRuns.delete(run);
+  const key = name.toLowerCase(), b = kidsScores.best[key];
+  if (!b || ticks < b.ticks) { kidsScores.best[key] = { name, ticks, at: Date.now() }; saveKidsScores(); }
+  const top = kidsBoard();
+  res.json({ ok: true, top, rank: top.findIndex(r => r.name.toLowerCase() === key) + 1, best: kidsScores.best[key].ticks });
+});
+
+// Organizer only: remove one name ({"name":"Grandpa"}) or wipe the kids' leaderboard ({}).
+app.post('/kids/reset-scores', (req, res) => {
+  if (!RESET_TOKEN || req.get('X-Reset-Token') !== RESET_TOKEN) return res.status(403).json({ error: 'nope' });
+  const name = cleanName(req.body && req.body.name);
+  if (name) delete kidsScores.best[name.toLowerCase()]; else kidsScores = { best: {} };
+  saveKidsScores();
+  res.json({ ok: true, top: kidsBoard() });
 });
 
 // Organizer only: unlock one player ({"name":"Jake"}) or everyone ({}).
