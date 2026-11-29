@@ -1,6 +1,6 @@
 // Tiny lock server for Krampus's Dungeon (Secret Santa).
 // Remembers which players have already revealed their name, so it only shows once.
-// Also keeps the Mrs Claus leaderboard (in its own file).
+// Also keeps the Mrs Claus leaderboard (in its own file) and the kids' game locks (/kids, in their own file).
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -30,7 +30,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/', (req, res) => res.json({ ok: true, locked: locked.size }));
+app.get('/', (req, res) => res.json({ ok: true, locked: locked.size, kidsLocked: kidsLocked.size }));
 app.get('/locks', (req, res) => res.json({ locked: [...locked] }));
 
 // First call for a name wins (200). Every later call gets 409.
@@ -73,6 +73,32 @@ app.post('/score', (req, res) => {
     saveScores();
   }
   res.json({ ok: true, top: board() });
+});
+
+// ---------- Kids' Secret Santa (own names + own file; never touches the grown-ups' locks) ----------
+const KIDS = ['Everly', 'Jesse', 'Dean', 'Ruby', 'Theo', 'Hank', 'Lucy'];
+const KIDS_FILE = path.join(dataDir, 'kids-locks.json');
+let kidsLocked = new Set();
+try { kidsLocked = new Set(JSON.parse(fs.readFileSync(KIDS_FILE, 'utf8'))); } catch (e) {}
+const saveKids = () => fs.writeFileSync(KIDS_FILE, JSON.stringify([...kidsLocked]));
+
+app.get('/kids/locks', (req, res) => res.json({ locked: [...kidsLocked] }));
+
+app.post('/kids/lock', (req, res) => {
+  const name = req.body && req.body.name;
+  if (!KIDS.includes(name)) return res.status(400).json({ error: 'unknown player' });
+  if (kidsLocked.has(name)) return res.status(409).json({ error: 'already revealed' });
+  kidsLocked.add(name); saveKids();
+  res.json({ ok: true });
+});
+
+// Organizer only: unlock one kid ({"name":"Ruby"}) or every kid ({}).
+app.post('/kids/reset', (req, res) => {
+  if (!RESET_TOKEN || req.get('X-Reset-Token') !== RESET_TOKEN) return res.status(403).json({ error: 'nope' });
+  const name = req.body && req.body.name;
+  if (name) kidsLocked.delete(name); else kidsLocked.clear();
+  saveKids();
+  res.json({ ok: true, locked: [...kidsLocked] });
 });
 
 // Organizer only: unlock one player ({"name":"Jake"}) or everyone ({}).
