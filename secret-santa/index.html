@@ -13,8 +13,12 @@
   :root { --ink:#1a1c2c; --paper:#f8f4e6; --red:#c8283c; --green:#2f8f4e; --gold:#f2c14e; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:#0d1b2a; color:var(--paper);
-    font-family:'Press Start 2P', ui-monospace, monospace; overflow:hidden; touch-action:none;
+    font-family:'Press Start 2P', ui-monospace, monospace; overflow:hidden;
+    /* Safari on iPhone: no double-tap zoom, no long-press magnifier or callout, no text blow-up on rotate.
+       Pinch is still allowed on the page itself, so if a phone ever zooms in, two fingers can zoom back out. */
+    touch-action:manipulation; -webkit-touch-callout:none; -webkit-text-size-adjust:100%; text-size-adjust:100%;
     -webkit-user-select:none; user-select:none; }
+  #screen, #controls { touch-action:none; }
   body { display:flex; justify-content:center; }
   #app { position:relative; width:100%; max-width:540px; height:100%; display:flex; flex-direction:column; }
   #screen { position:relative; width:100%; aspect-ratio:12/11; background:#000; border-bottom:4px solid #000; flex:none; overflow:hidden; }
@@ -59,7 +63,7 @@
   .btns small { position:absolute; font-size:6px; color:#7a8aa0; }
   .hint { position:absolute; bottom:5px; left:0; right:0; text-align:center; font-size:6px; color:#5c6b80; line-height:1.6; }
 
-  .overlay { position:absolute; inset:0; z-index:20; display:none; overflow-y:auto; background:#0d1b2a; padding:18px 14px 30px; }
+  .overlay { position:absolute; inset:0; z-index:20; display:none; overflow-y:auto; background:#0d1b2a; padding:18px 14px 30px; touch-action:pan-y; }
   .overlay.show { display:block; }
   .snow { position:fixed; inset:0; pointer-events:none; background-image:
       radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%), radial-gradient(2px 2px at 90px 120px,#fff 50%,transparent 51%),
@@ -961,6 +965,21 @@ addEventListener('keyup', e => {
   const k = e.key.toLowerCase(); if (k === ' ' || k === 'j' || k === 'z' || k === 'enter') btn.atkKey = false;
 });
 addEventListener('blur', () => { for (const k in keyDirs){ keyDirs[k] = false; padDirs[k] = false; } btn.atkKey = btn.atkPad = false; syncHeld(); });
+// Safari on iPhone ignores "user-scalable=no", and stopping a pointer event doesn't stop its zoom.
+// Stopping the touch itself on the game area does: no double-tap zoom, two-finger zoom or magnifier while you play.
+// (The d-pad and buttons listen to pointer events, which still arrive.)
+for (const id of ['controls', 'screen']){
+  document.getElementById(id).addEventListener('touchstart', e => { if (!e.target.closest('button#mute')) e.preventDefault(); }, { passive:false });
+  document.getElementById(id).addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+}
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest('#controls, #screen')) e.preventDefault(); }, { passive:false }));
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {   // a quick second tap anywhere else never zooms either
+  const now = Date.now(), field = e.target.closest && e.target.closest('input, textarea');
+  if (!field && now - lastTouchEnd < 320) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive:false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive:false });
 // Touch d-pad: slide your thumb anywhere on it, diagonals included
 const dpad = document.getElementById('dpad');
 const padSpans = { up:dpad.querySelector('.u'), down:dpad.querySelector('.d'), left:dpad.querySelector('.l'), right:dpad.querySelector('.r') };
