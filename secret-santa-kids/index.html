@@ -13,8 +13,12 @@
   :root { --ink:#1a1c2c; --paper:#f8f4e6; --red:#c8283c; --green:#2f8f4e; --gold:#f2c14e; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; background:#0b1d3a; color:var(--paper);
-    font-family:'Press Start 2P', ui-monospace, monospace; overflow:hidden; touch-action:none;
+    font-family:'Press Start 2P', ui-monospace, monospace; overflow:hidden;
+    /* Safari on iPhone: no double-tap zoom, no long-press magnifier or callout, no text blow-up on rotate.
+       Pinch is still allowed on the page itself, so if a phone ever zooms in, two fingers can zoom back out. */
+    touch-action:manipulation; -webkit-touch-callout:none; -webkit-text-size-adjust:100%; text-size-adjust:100%;
     -webkit-user-select:none; user-select:none; }
+  #screen, #controls { touch-action:none; }
   body { display:flex; justify-content:center; }
   #app { position:relative; width:100%; max-width:540px; height:100%; display:flex; flex-direction:column; }
   #screen { position:relative; width:100%; aspect-ratio:15/14; background:#000; border-bottom:4px solid #000; flex:none; overflow:hidden; }
@@ -47,7 +51,7 @@
   .jbtn.on { transform:translateY(5px); box-shadow:0 2px 0 #6e0f1d; }
   .hint { position:absolute; bottom:6px; left:0; right:0; text-align:center; font-size:6px; color:#5c6b80; line-height:1.6; }
 
-  .overlay { position:absolute; inset:0; z-index:20; display:none; overflow-y:auto; background:#0b1d3a; padding:18px 14px 30px; }
+  .overlay { position:absolute; inset:0; z-index:20; display:none; overflow-y:auto; background:#0b1d3a; padding:18px 14px 30px; touch-action:pan-y; }
   .overlay.show { display:block; }
   .snow { position:fixed; inset:0; pointer-events:none; background-image:
       radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%), radial-gradient(2px 2px at 90px 120px,#fff 50%,transparent 51%),
@@ -86,7 +90,8 @@
   .leader .lbr.me { color:#7fd3ff; }
   .leader .lbe { color:#9fb3c8; }
   .savebox { text-align:center; }
-  .savebox input { display:block; width:100%; box-sizing:border-box; margin-top:10px; padding:12px; font:inherit; font-size:12px; text-align:center;
+  .savebox input { display:block; width:100%; box-sizing:border-box; margin-top:10px; padding:12px; font:inherit; font-size:16px; text-align:center;
+    -webkit-user-select:text; user-select:text; touch-action:manipulation;
     color:#1a1c2c; background:#fff; border:3px solid #f2c14e; border-radius:6px; }
   .savemsg { color:#ff8fa3; margin-top:8px; min-height:10px; }
   .loading { text-align:center; font-size:9px; color:#9fb3c8; margin:30px 0; line-height:2; }
@@ -372,6 +377,21 @@ function lrSync(){
 lrEl.addEventListener('pointerdown', e => { e.preventDefault(); Snd.unlock(); try { lrEl.setPointerCapture(e.pointerId); } catch(_){} lrPointers.set(e.pointerId, e.clientX); lrSync(); });
 lrEl.addEventListener('pointermove', e => { if (lrPointers.has(e.pointerId)){ lrPointers.set(e.pointerId, e.clientX); lrSync(); } });
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev => lrEl.addEventListener(ev, e => { lrPointers.delete(e.pointerId); lrSync(); }));
+// Safari on iPhone ignores "user-scalable=no", and stopping a pointer event doesn't stop its zoom.
+// Stopping the touch itself on the game area does: no double-tap zoom, two-finger zoom or magnifier while you play.
+// (The controls listen to pointer events, which still arrive.)
+for (const id of ['controls', 'screen']){
+  document.getElementById(id).addEventListener('touchstart', e => { if (!e.target.closest('button#mute')) e.preventDefault(); }, { passive:false });
+  document.getElementById(id).addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+}
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest('#controls, #screen')) e.preventDefault(); }, { passive:false }));
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {   // a quick second tap anywhere else never zooms either
+  const now = Date.now(), field = e.target.closest && e.target.closest('input, textarea');
+  if (!field && now - lastTouchEnd < 320) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive:false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive:false });
 const jEl = document.getElementById('jbtn');
 jEl.addEventListener('pointerdown', e => { e.preventDefault(); Snd.unlock(); try { jEl.setPointerCapture(e.pointerId); } catch(_){} setJump(true, pad); jEl.classList.add('on'); });
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev => jEl.addEventListener(ev, () => { pad.jump = false; jEl.classList.remove('on'); }));
