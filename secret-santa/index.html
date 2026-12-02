@@ -24,16 +24,20 @@
   #screen { position:relative; width:100%; aspect-ratio:12/11; background:#000; border-bottom:4px solid #000; flex:none; overflow:hidden; }
   canvas#game { width:100%; height:100%; display:block; image-rendering:pixelated; image-rendering:crisp-edges; }
 
-  #hud { position:absolute; left:2%; top:2%; padding:6px 8px 7px; background:rgba(14,16,30,.72); border:2px solid rgba(248,244,230,.85);
-    border-radius:6px; font-size:clamp(7px,2vw,10px); line-height:1.7; display:none; min-width:38%; backdrop-filter:blur(2px); }
+  /* HUD strip just below the game picture, so it never covers monsters */
+  #hudbar { flex:none; display:flex; align-items:center; gap:8px; height:42px; padding:4px 8px; background:#141a2e;
+    border-bottom:2px solid #000; font-size:clamp(7px,1.9vw,9px); touch-action:none; }
+  #hud { flex:1; min-width:0; line-height:1.6; display:none; }
+  #hud .row { display:flex; justify-content:space-between; gap:8px; white-space:nowrap; overflow:hidden; }
   #hud .floorname { color:var(--gold); }
-  #hud .hp { position:relative; height:11px; background:#2a1420; border:2px solid #000; border-radius:3px; margin:4px 0 5px; overflow:hidden; }
+  #hud .hp { position:relative; height:11px; background:#2a1420; border:2px solid #000; border-radius:3px; margin:2px 0 0; overflow:hidden; }
   #hud .hp i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(#ff6b7a,#d63a3a 60%,#9e1f2e); transition:width .2s; }
   #hud .hp b { position:absolute; inset:0; text-align:center; font-weight:normal; font-size:7px; line-height:8px; color:#fff; text-shadow:1px 1px 0 #000; }
   #hud .pips { letter-spacing:1px; }
   #hud .pips em { font-style:normal; color:#7fd3ff; }
-  #mute { position:absolute; right:2%; top:2%; font:inherit; font-size:10px; background:rgba(14,16,30,.72); color:var(--paper);
-    border:2px solid rgba(248,244,230,.85); border-radius:6px; padding:5px 6px; cursor:pointer; display:none; }
+  #mute { flex:none; align-self:stretch; font:inherit; font-size:9px; background:#0d1b2a; color:var(--paper);
+    border:2px solid rgba(248,244,230,.85); border-radius:6px; padding:0 7px; cursor:pointer; display:none; }
+  @media (max-height:600px) { #controls { min-height:146px; padding-bottom:14px; } }
 
   #bossbar { position:absolute; left:8%; right:8%; bottom:3%; display:none; text-align:center; font-size:clamp(7px,2.1vw,10px);
     color:#fff; text-shadow:2px 2px 0 #000; }
@@ -148,10 +152,12 @@
 <div id="app">
   <div id="screen">
     <canvas id="game" width="576" height="528"></canvas>
-    <div id="hud"></div>
-    <button id="mute" type="button" aria-label="Toggle sound">♪ ON</button>
     <div id="bossbar"><div id="bossName"></div><div class="bb"><i id="bossFill"></i></div></div>
     <div id="banner"><div class="bt" id="bannerT"></div><div class="bs" id="bannerS"></div></div>
+  </div>
+  <div id="hudbar">
+    <div id="hud"></div>
+    <button id="mute" type="button" aria-label="Toggle sound">♪ ON</button>
   </div>
   <div id="controls">
     <div class="dpad" id="dpad">
@@ -990,11 +996,11 @@ addEventListener('blur', () => { for (const k in keyDirs){ keyDirs[k] = false; p
 // Safari on iPhone ignores "user-scalable=no", and stopping a pointer event doesn't stop its zoom.
 // Stopping the touch itself on the game area does: no double-tap zoom, two-finger zoom or magnifier while you play.
 // (The d-pad and buttons listen to pointer events, which still arrive.)
-for (const id of ['controls', 'screen']){
+for (const id of ['controls', 'screen', 'hudbar']){
   document.getElementById(id).addEventListener('touchstart', e => { if (!e.target.closest('button#mute')) e.preventDefault(); }, { passive:false });
   document.getElementById(id).addEventListener('touchmove', e => e.preventDefault(), { passive:false });
 }
-['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest('#controls, #screen')) e.preventDefault(); }, { passive:false }));
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest('#controls, #screen, #hudbar')) e.preventDefault(); }, { passive:false }));
 let lastTouchEnd = 0;
 document.addEventListener('touchend', e => {   // a quick second tap anywhere else never zooms either
   const now = Date.now(), field = e.target.closest && e.target.closest('input, textarea');
@@ -1140,9 +1146,9 @@ let hudCache = '';
 function updateHud(){
   if (!G) return;
   const pct = Math.max(0, G.hp/G.maxHp)*100;
-  const html = `<span class="floorname">F${G.floor+1} ${FLOORS[G.floor].short}</span>${G.spirit ? ' ✨' + G.spirit : ''}${G.p.mrs ? ' ❤' + G.lives : ''}
-    <div class="hp"><i style="width:${pct.toFixed(1)}%"></i><b>${Math.max(0, Math.ceil(G.hp))}/${G.maxHp}</b></div>
-    <span class="pips"><em>✦</em>${G.sp}/${G.spMax} ☕${G.cocoa}${G.hasKey ? ' 🗝' : ''}${G.sword ? ' 🍭' : ''}</span>`;
+  const html = `<div class="row"><span><span class="floorname">F${G.floor+1} ${FLOORS[G.floor].short}</span>${G.spirit ? ' ✨' + G.spirit : ''}${G.p.mrs ? ' ❤' + G.lives : ''}</span>
+    <span class="pips"><em>✦</em>${G.sp}/${G.spMax} ☕${G.cocoa}${G.hasKey ? ' 🗝' : ''}${G.sword ? ' 🍭' : ''}</span></div>
+    <div class="hp"><i style="width:${pct.toFixed(1)}%"></i><b>${Math.max(0, Math.ceil(G.hp))}/${G.maxHp}</b></div>`;
   if (html !== hudCache){ hudEl.innerHTML = html; hudCache = html; }
 }
 function showHud(on){ hudEl.style.display = on ? 'block' : 'none'; muteBtn.style.display = on ? 'block' : 'none'; }
@@ -1669,7 +1675,7 @@ function showMrs(){
   confirmEl.innerHTML = `
     <h1 class="title">MRS CLAUS<span>The Endless Dungeon</span></h1>
     <div class="panel">Not part of the Secret Santa draw. She beats Evil Santa and keeps going: <b>${FLOORS.length - 3} more floors</b>, each with its own boss, each much harder than the last.<br><br>
-      ❤ <b>3 lives</b> for the whole run (+1 after floors 5 and 10). <b>No healing fireplaces</b>: dying sends her back to the start of the floor. Progress saves on this device at every floor.<br><br>🖼 Strange <b>paintings</b> hang on floors 1, 5, 10 and 15. Bosses on floors 5, 10 and 15 know their secrets.${best ? `<br><br>🏆 Best on this device: <b>Floor ${best}</b>` : ''}</div>
+      ❤ <b>3 lives</b> for the whole run (+1 after floors 5 and 10). <b>No healing fireplaces</b>: dying sends her back to the start of the floor. Progress saves on this device at every floor.${best ? `<br><br>🏆 Best on this device: <b>Floor ${best}</b>` : ''}</div>
     <div class="panel" id="shuf"></div>
     <div id="mrsBtns"></div>
     <button class="big ghost" id="back" type="button">◀ Back</button>`;
