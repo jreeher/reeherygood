@@ -31,7 +31,7 @@ Wipe the leaderboard without touching the locks:
 curl -X POST https://<your-domain>/reset-scores -H "X-Reset-Token: <token>"
 ```
 
-## Kids' game (invert-able.com/secret-santa-kids)
+## Kids' game (reeherygood.com/secret-santa-kids)
 
 The kids' locks are separate: their own names and their own file, `/data/kids-locks.json`.
 `GET /kids/locks` lists opened names, `POST /kids/lock` opens one.
