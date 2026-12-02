@@ -1225,6 +1225,8 @@ function touchTiles(){
   const sc = tileAt(Math.floor(G.x/TS), Math.floor((G.y - 4)/TS));
   if (sc === 'S' && G.bossDown[G.floor] && mode === 'play') nextFloor();
 }
+// A foe standing on top of her always gets hit, whichever way she faces
+const onTop = e => e.alive && !e.air && Math.abs(e.x - G.x) < e.hw + G.hw + 3 && (e.y - e.hh - 3) < G.y && (G.y - G.hh - 3) < e.y;
 function aimDir(range, cone){
   let best = null, bs = 1e9; const hx = G.x, hy = G.y - 6;
   for (const e of G.enemies){
@@ -1249,6 +1251,12 @@ function heroAttack(){
     const a = aimDir(150, .45); if (Math.abs(a.x) > .1) G.dirLR = a.x > 0 ? 'r' : 'l';
     const n = mv.spread || 1, base = Math.atan2(a.y, a.x);
     for (let i = 0; i < n; i++){ const ang = base + (i - (n - 1)/2)*(mv.angle || 0); fireShot(mv.shot, ang); }
+    const fired = G.shots.slice(-n), s = mv.shot;
+    for (const e of G.enemies) if (onTop(e)){
+      fired.forEach(f => f.hit.add(e));
+      const dmg = hitEnemy(e, s.mult, { freeze:s.freeze, weaken:s.weaken, armor:s.armor, critBonus:s.crit, kb:90 });
+      if (s.steal && dmg){ const h = Math.max(1, Math.ceil(dmg*s.steal)); G.hp = Math.min(G.maxHp, G.hp + h); }
+    }
     Snd.shoot();
   }
 }
@@ -1784,7 +1792,7 @@ function shotsUpdate(dt){
     sw.t += dt; const hx = G.x, hy = G.y - 6;
     for (const e of G.enemies){
       if (!e.alive || e.air || sw.hit.has(e)) continue; const c = center(e), dx = c.x - hx, dy = c.y - hy, d = Math.hypot(dx, dy);
-      if (d < sw.range + e.hw && (sw.arc >= Math.PI*2 - .01 || angDiff(Math.atan2(dy, dx), sw.ang) < sw.arc/2 + .2)){ sw.hit.add(e); hitEnemy(e, sw.mult, { kb:sw.kb, cane:sw.cane }); }
+      if (onTop(e) || (d < sw.range + e.hw && (sw.arc >= Math.PI*2 - .01 || angDiff(Math.atan2(dy, dx), sw.ang) < sw.arc/2 + .2))){ sw.hit.add(e); hitEnemy(e, sw.mult, { kb:sw.kb, cane:sw.cane }); }
     }
     if (G.paint && !sw.paint && mode === 'play'){   // swinging at the painting opens it
       const dx = G.paint.gx*TS + 8 - hx, dy = G.paint.gy*TS + 10 - hy, d = Math.hypot(dx, dy);
