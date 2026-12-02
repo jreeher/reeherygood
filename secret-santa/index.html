@@ -1103,7 +1103,7 @@ function loadFloor(n){
     else if (c === 'B'){ G.boss = spawnEnemy(f.boss, x*TS + 8, y*TS + 13); row[x] = '.'; }
   }));
   G.paint = null; G.scroll = null;
-  if (G.p.mrs && (PAINT_CODES[n] || n === 0)) placePainting();
+  if (G.p.mrs && n === 0) placePainting();
   G.cp = { x:G.x, y:G.y }; G.vx = G.vy = G.kbx = G.kby = 0;
   G.layer = buildLayer();
   cam.x = clamp(G.x - VW/2, 0, G.grid[0].length*TS - VW); cam.y = clamp(G.y - 8 - VH/2, 0, G.grid.length*TS - VH);
@@ -1358,7 +1358,7 @@ function bossDefeated(e){
   if (last){ mode = 'done'; setTimeout(G.p.mrs ? mrsVictory : finale, 1900); return; }
   G.maxHp += 12; G.atk += 3; G.def += 1; G.hp = G.maxHp; G.spMax += 1; G.sp = G.spMax;
   const life = G.p.mrs && (G.floor === 4 || G.floor === 9) && G.lives < 5; if (life) G.lives++;
-  if (G.p.mrs && PAINT_CODES[G.floor]) dropScroll(e);
+  if (G.p.mrs && SKIP_CODES[G.floor + 1]) dropScroll(e);
   setTimeout(() => banner('LEVEL UP!', 'Max HP +12 · Power +3 · +1 Special' + (life ? ' · +1 LIFE' : ''), 2600), 700);
 }
 function enemyShot(e, ang, speed, mult, kind, r=4){
@@ -1665,7 +1665,7 @@ function mrsVictory(){
   Board.report(FLOORS.length + 1); mrsRecord(FLOORS.length); mrsClear(); showHud(false); hideBossBar(); Snd.jingle();
   revealEl.innerHTML = `<h1 class="title">IMPOSSIBLE!<span>Mrs Claus saved Christmas</span></h1>
     <div class="scroll">Old Man Winter melts away.<br>All ${FLOORS.length} floors cleared<br>with ${esc(G.ap.name)}'s powers.<br><br><div class="who">LEGEND</div>Nobody was supposed to do this.<br><br>
-      Old Man Winter left one last scroll. Tap these tiles in order on the <b>painting on Floor 1</b> (or any painting) to get the <b class="warn">🍭 Candy Cane Sword</b>: it beats any foe or boss in one hit.<div id="swordSlot"></div>Write it down or snap a photo!</div>
+      Old Man Winter left one last scroll. Tap these tiles in order on the <b>painting on Floor 1</b> to get the <b class="warn">🍭 Candy Cane Sword</b>: it beats any foe or boss in one hit.<div id="swordSlot"></div>Write it down or snap a photo!</div>
     <button class="big ghost" type="button" onclick="location.reload()">Back to start</button>`;
   { const lf = FLOORS[FLOORS.length - 1]; document.getElementById('swordSlot').appendChild(paintFrame(lf.boss, lf.theme, SWORD_CODE)); }
   revealEl.classList.add('show');
@@ -1817,17 +1817,15 @@ function nextFloor(){
 
 /* =====================================================================
    SECRET PAINTINGS (Mrs Claus run). A portrait hangs on floors 5, 10 and 15.
-   Hit it, tap its tiles in the right order, and a secret passage takes her
-   to the next painting (5 floors on). The boss of each painting floor drops
-   a scroll with that painting's answer. Floor 1 has Old Man Winter's
-   painting: beating all 20 floors shows its code, the Candy Cane Sword,
-   which works on any painting.
+   Mrs Claus's floor 1 has Old Man Winter's painting. Hit it and tap
+   tiles in the right order. Bosses on floors 5, 10 and 15 drop a scroll
+   with a code that skips straight from floor 1 to floor 6, 11 or 16 on a
+   later run. Beating floor 20 shows the Candy Cane Sword code.
    Tiles are numbered 0-34, left to right, top to bottom (5 wide, 7 tall).
    ===================================================================== */
-const PAINT_CODES = { 4:[10,19,0,8,32], 9:[15,34,0,19,33,17], 14:[2,21,9,32,34,17,30] };
+const SKIP_CODES = { 5:[10,19,0,8,32], 10:[15,34,0,19,33,17], 15:[2,21,9,32,34,17,30] };   // floor index it skips to (floor 6, 11, 16)
 const SWORD_CODE = [21,19,23,31,13,7,14,34];
-const paintBoss = n => n === 0 ? FLOORS[FLOORS.length - 1] : FLOORS[n];   // whose portrait hangs there
-const paintTarget = n => Math.min(FLOORS.length - 1, n + 5);
+const paintBoss = () => FLOORS[FLOORS.length - 1];   // Old Man Winter's portrait
 const sameCode = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const paintEl = document.getElementById('painting');
 let codeState = null;
@@ -1842,16 +1840,15 @@ function placePainting(){
   }));
   if (!best) return;
   G.grid[best.gy][best.gx] = 'P';
-  G.paint = Object.assign(best, { cd:0, t:0, hinted:false });
+  G.paint = Object.assign(best, { cd:0 });
 }
 function paintingUpdate(dt){
   const p = G.paint;
-  if (p){ p.cd -= dt; p.t += dt;
-    if (!p.hinted && p.t > 2.6 && Math.hypot(p.gx*TS + 8 - G.x, p.gy*TS + 20 - G.y) < 44){ p.hinted = true; banner('A STRANGE PAINTING', 'Hit it and see what happens...', 2400); } }
+  if (p) p.cd -= dt;
   const s = G.scroll;
   if (s){ s.t += dt;
     const near = s.t > 1.1 && Math.hypot(s.x - G.x, s.y - G.y) < 11;
-    if (near && !s.inside){ s.inside = true; openScroll(s.floor); }
+    if (near && !s.inside){ s.inside = true; openScroll(s.to); }
     else if (!near) s.inside = false; }
 }
 function hitPainting(){
@@ -1862,7 +1859,7 @@ function hitPainting(){
   setTimeout(() => { if (G && mode === 'code') openCode(); }, 300);
 }
 function dropScroll(e){
-  G.scroll = { x:e.x, y:e.y, t:0, inside:false, floor:G.floor };
+  G.scroll = { x:e.x, y:e.y, t:0, inside:false, to:G.floor + 1 };
   setTimeout(() => { if (G && G.scroll) floatText(G.scroll.x, G.scroll.y - 14, 'SECRET SCROLL!', '#ffe14d', true); }, 1200);
 }
 function clearInput(){
@@ -1896,11 +1893,11 @@ function paintFrame(type, theme, marks){
 }
 function openCode(){
   clearInput();
-  const f = paintBoss(G.floor), code = PAINT_CODES[G.floor] || null, inRun = true;
-  codeState = { picks:[], busy:false, code };
+  const f = paintBoss();
+  codeState = { picks:[], busy:false };
   paintEl.innerHTML = `
-    <h1 class="title">THE PAINTING<span>Floor ${G.floor + 1}${code ? '' : ' · Old Man Winter'}</span></h1>
-    <p class="sub">${code ? `Tap its tiles in the right order to open a secret passage to <b>Floor ${paintTarget(G.floor) + 1}</b>.` : `Know Old Man Winter's code? Tap the tiles in order. Beat all ${FLOORS.length} floors to learn it.`}</p>
+    <h1 class="title">THE PAINTING<span>Old Man Winter</span></h1>
+    <p class="sub">Know a secret code? Tap the tiles in order.</p>
     <div id="pslot"></div>
     <div class="pmsg" id="pmsg">The eyes seem to follow you...</div>
     <button class="big" id="ptry" type="button">✔ TRY IT</button>
@@ -1916,15 +1913,15 @@ function openCode(){
   };
   const check = final => {
     const p = codeState.picks;
-    if (code && sameCode(p, code)) return win('skip');
+    for (const to in SKIP_CODES) if (sameCode(p, SKIP_CODES[to])) return win('skip', +to);
     if (sameCode(p, SWORD_CODE)) return win('sword');
     if (final || p.length >= 12) wrong();
   };
-  const win = kind => {
+  const win = (kind, to) => {
     codeState.busy = true; grid.classList.add('good'); Snd.win();
     if (kind === 'skip'){
       msg.textContent = 'The painting swings open! A secret passage...';
-      const to = paintTarget(G.floor); setTimeout(() => { closeCode(true); jumpToFloor(to); }, 1100);
+      setTimeout(() => { closeCode(true); jumpToFloor(to); }, 1100);
     } else {
       msg.textContent = '🍭 THE CANDY CANE SWORD!';
       setTimeout(() => { closeCode(); G.sword = true; mrsSave(); updateHud(); Snd.jingle(); shake(8);
@@ -1945,16 +1942,16 @@ function openCode(){
   document.getElementById('pclose').onclick = () => { if (!codeState || codeState.busy) return; closeCode(); };
   paintEl.classList.add('show'); paintEl.scrollTop = 0;
 }
-function openScroll(fl){
+function openScroll(to){
   clearInput(); mode = 'code'; codeState = { where:'scroll', busy:false };
-  const f = FLOORS[fl];
+  const f = paintBoss();
   paintEl.innerHTML = `
-    <h1 class="title">SECRET SCROLL<span>The painting on Floor ${fl + 1}</span></h1>
-    <p class="sub">Hit the painting on Floor ${fl + 1} and tap these tiles in this order to skip to <b>Floor ${paintTarget(fl) + 1}</b>. It works right now, or on your next run.</p>
+    <h1 class="title">SECRET SCROLL<span>Skip to Floor ${to + 1}</span></h1>
+    <p class="sub">On your next run, hit the <b>painting on Floor 1</b> and tap these tiles in this order to skip straight to <b>Floor ${to + 1}</b>.</p>
     <div id="pslot"></div>
     <p class="sub">Write it down or snap a photo.<br>The scroll stays on the floor if you need another look.</p>
     <button class="big" id="pclose" type="button">✔ GOT IT</button>`;
-  document.getElementById('pslot').appendChild(paintFrame(f.boss, f.theme, PAINT_CODES[fl]));
+  document.getElementById('pslot').appendChild(paintFrame(f.boss, f.theme, SKIP_CODES[to]));
   document.getElementById('pclose').onclick = () => closeCode();
   paintEl.classList.add('show'); paintEl.scrollTop = 0; Snd.heal();
 }
@@ -1962,9 +1959,10 @@ function closeCode(keepMode){
   paintEl.classList.remove('show'); codeState = null; clearInput();
   if (G && mode === 'code' && !keepMode){ mode = 'play'; G.inv = Math.max(G.inv, .6); if (G.paint) G.paint.cd = .8; }
 }
-// The secret passage: she arrives with the level-ups of every boss she skipped (but not the bonus lives)
+// The secret passage: she arrives with the level-ups and bonus lives of every boss she skipped
 function jumpToFloor(n){
   const ups = n - G.floor - (G.bossDown[G.floor] ? 1 : 0);
+  for (let f = G.floor; f < n; f++) if ((f === 4 || f === 9) && !(f === G.floor && G.bossDown[f]) && G.lives < 5) G.lives++;
   mode = 'trans'; Snd.stairs(); fx.fade = 0; fx.fadeDir = 1;
   burst(G.x, G.y - 8, 40, ['#ffe14d','#ffffff','#b89cff'], { min:20, max:110, g:-30, glow:true, life:1.2 });
   setTimeout(() => {
