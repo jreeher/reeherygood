@@ -121,6 +121,26 @@
   @keyframes pop { 0% { transform:scale(.2); opacity:0; } 70% { transform:scale(1.15); opacity:1; } 100% { transform:scale(1); } }
   .warn { color:var(--red); }
   .ash { text-align:center; font-size:11px; line-height:2.2; margin-top:60px; }
+
+  /* Secret paintings */
+  #painting { background:radial-gradient(circle at 50% 30%, #2a1a3a, #0d1b2a 70%); text-align:center; z-index:30; }
+  #painting .sub { margin:6px 4px 8px; }
+  #painting .sub b { color:var(--gold); font-weight:normal; }
+  .pframe { position:relative; width:min(70vw, 270px); min-width:180px; aspect-ratio:5/7; margin:8px auto 0; border:8px solid #d9b44a; border-radius:3px; background:#000;
+    box-shadow:0 0 0 3px #5a3a12, inset 0 0 0 2px #5a3a12, 0 0 24px rgba(255,210,90,.35), 0 10px 26px rgba(0,0,0,.6); }
+  @media (max-height:760px) { .pframe { width:min(70vw, 270px, calc((100vh - 290px)*5/7)); } }
+  .pframe canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; }
+  .pgrid { position:absolute; inset:0; display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(7,1fr); touch-action:none; }
+  .pcell { border:1px solid rgba(255,236,170,.2); display:flex; align-items:center; justify-content:center; font-size:clamp(10px,3.4vw,15px); color:#fff; text-shadow:2px 2px 0 #000; }
+  .pframe.live .pcell { cursor:pointer; }
+  .pcell.on { background:rgba(255,225,77,.42); box-shadow:inset 0 0 0 2px #ffe14d; }
+  .pgrid.bad .pcell.on { background:rgba(255,40,60,.55); box-shadow:inset 0 0 0 2px #ff5a5a; }
+  .pgrid.good .pcell.on { background:rgba(120,255,160,.5); box-shadow:inset 0 0 0 2px #7dff9a; }
+  .pgrid.bad { animation:pshake .35s; }
+  @keyframes pshake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+  .pmsg { font-size:clamp(7px,2.2vw,10px); color:#f2c14e; margin:10px 0 0; min-height:1.8em; line-height:1.8; }
+  .prow { display:flex; gap:10px; } .prow .big { margin-top:10px; padding:12px 6px; }
+  .scroll .pframe { width:min(60vw, 220px); margin-top:14px; }
 </style>
 </head>
 <body>
@@ -153,6 +173,7 @@
   </div>
   <div id="confirm" class="overlay"></div>
   <div id="reveal" class="overlay"></div>
+  <div id="painting" class="overlay"></div>
 </div>
 
 <script>
@@ -951,6 +972,7 @@ const btn = { atkKey:false, atkPad:false, spQueued:false, cocoaQueued:false };
 const KEYMAP = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', w:'up', s:'down', a:'left', d:'right', W:'up', S:'down', A:'left', D:'right' };
 function syncHeld(){ for (const k in held) held[k] = keyDirs[k] || padDirs[k]; }
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && paintEl.classList.contains('show') && !(codeState && codeState.busy)){ closeCode(); return; }
   if (document.querySelector('.overlay.show')) return;
   Snd.unlock();
   const dir = KEYMAP[e.key];
@@ -1035,7 +1057,7 @@ function angDiff(a, b){ let d = a - b; while (d > Math.PI) d -= Math.PI*2; while
 
 /* ---------- Game state ---------- */
 let G = null;            // run state
-let mode = 'title';      // title | play | dead | trans | done
+let mode = 'title';      // title | play | dead | trans | done | code (a painting screen is open)
 const fx = { shake:0, hitstop:0, slow:0, fade:0, fadeDir:0, redFlash:0 };
 let cam = { x:0, y:0 };
 
@@ -1046,7 +1068,7 @@ function newRun(pi, save){
         grid:null, layer:null, enemies:[], shots:[], eshots:[], hazards:[], allies:[], pickups:[], parts:[], texts:[], rings:[], swing:null,
         bossDown:[], cp:null, boss:null, msgCd:0, time:0 };
   if (p.mrs && save) Object.assign(G, { maxHp:save.maxHp, hp:save.maxHp, atk:save.atk, def:save.def, spMax:save.spMax, sp:save.spMax, cocoa:save.cocoa, lives:save.lives,
-    who:save.who || null, run:save.run || null, reported:save.reported || 0 });
+    who:save.who || null, run:save.run || null, reported:save.reported || 0, sword:!!save.sword });
   else if (p.mrs){ G.who = mrsWho; G.run = newRunId(); G.reported = 0; }
 }
 function spawnEnemy(type, x, y, extra){
@@ -1074,6 +1096,8 @@ function loadFloor(n){
     else if (c >= '1' && c <= '3'){ spawnEnemy(f.mons[(+c - 1) % f.mons.length], x*TS + 8, y*TS + 13); row[x] = '.'; }
     else if (c === 'B'){ G.boss = spawnEnemy(f.boss, x*TS + 8, y*TS + 13); row[x] = '.'; }
   }));
+  G.paint = null; G.scroll = null;
+  if (G.p.mrs && PAINT_CODES[n]) placePainting();
   G.cp = { x:G.x, y:G.y }; G.vx = G.vy = G.kbx = G.kby = 0;
   G.layer = buildLayer();
   cam.x = clamp(G.x - VW/2, 0, G.grid[0].length*TS - VW); cam.y = clamp(G.y - 8 - VH/2, 0, G.grid.length*TS - VH);
@@ -1118,7 +1142,7 @@ function updateHud(){
   const pct = Math.max(0, G.hp/G.maxHp)*100;
   const html = `<span class="floorname">F${G.floor+1} ${FLOORS[G.floor].short}</span>${G.spirit ? ' ✨' + G.spirit : ''}${G.p.mrs ? ' ❤' + G.lives : ''}
     <div class="hp"><i style="width:${pct.toFixed(1)}%"></i><b>${Math.max(0, Math.ceil(G.hp))}/${G.maxHp}</b></div>
-    <span class="pips"><em>✦</em>${G.sp}/${G.spMax} ☕${G.cocoa}${G.hasKey ? ' 🗝' : ''}</span>`;
+    <span class="pips"><em>✦</em>${G.sp}/${G.spMax} ☕${G.cocoa}${G.hasKey ? ' 🗝' : ''}${G.sword ? ' 🍭' : ''}</span>`;
   if (html !== hudCache){ hudEl.innerHTML = html; hudCache = html; }
 }
 function showHud(on){ hudEl.style.display = on ? 'block' : 'none'; muteBtn.style.display = on ? 'block' : 'none'; }
@@ -1173,6 +1197,7 @@ function heroUpdate(dt){
   for (const p of G.pickups){ if (p.dead) continue; p.t += dt;
     if (Math.hypot(p.x - G.x, p.y - G.y + 4) < 10){ p.dead = true; const h = G.p.mrs ? Math.max(10, Math.round(G.maxHp*.08)) : 10; G.hp = Math.min(G.maxHp, G.hp + h); Snd.pop(); floatText(p.x, p.y - 10, '+' + h, '#7dff9a'); burst(p.x, p.y - 4, 8, ['#ff8fb1','#fff'], { min:10, max:40, g:-20 }); } }
   G.pickups = G.pickups.filter(p => !p.dead && p.t < 14);
+  paintingUpdate(dt);
 }
 function touchTiles(){
   const x0 = Math.floor((G.x - G.hw - 3)/TS), x1 = Math.floor((G.x + G.hw + 3)/TS), y0 = Math.floor((G.y - G.hh - 3)/TS), y1 = Math.floor((G.y + 3)/TS);
@@ -1205,6 +1230,11 @@ function aimDir(range, cone){
 }
 function heroAttack(){
   const mv = G.mv; G.atkCd = mv.cd;
+  if (G.sword){   // Candy Cane Sword: every hero swings it, and it one-shots anything
+    G.atkCd = .3; const a = aimDir(48, .25); if (Math.abs(a.x) > .1) G.dirLR = a.x > 0 ? 'r' : 'l';
+    G.swing = { t:0, dur:.16, ang:Math.atan2(a.y, a.x), arc:2.5, range:26, mult:1, kb:170, color:'#ff3b5c', hit:new Set(), cane:true };
+    Snd.swing(); return;
+  }
   if (mv.type === 'melee'){
     const a = aimDir(mv.range + 22, .25); if (Math.abs(a.x) > .1) G.dirLR = a.x > 0 ? 'r' : 'l';
     G.swing = { t:0, dur:.16, ang:Math.atan2(a.y, a.x), arc:mv.arc, range:mv.range, mult:mv.mult, kb:mv.kb, color:mv.color, hit:new Set() };
@@ -1285,8 +1315,8 @@ function respawn(){
 /* ---------- Combat ---------- */
 function hitEnemy(e, mult, o={}){
   if (!e.alive || e.air || e.state === 'vanish') return 0;
-  const crit = o.crit === true || (o.crit !== false && Math.random() < .08 + G.spd*.006 + (o.critBonus || 0));
-  const n = dmgCalc(G.atk, mult*(crit ? 1.6 : 1), e.def*(o.defMul ?? 1), !!o.armor);
+  const crit = o.cane || o.crit === true || (o.crit !== false && Math.random() < .08 + G.spd*.006 + (o.critBonus || 0));
+  const n = o.cane ? Math.max(1, Math.ceil(e.hp)) : dmgCalc(G.atk, mult*(crit ? 1.6 : 1), e.def*(o.defMul ?? 1), !!o.armor);
   e.hp -= n; e.flash = .12;
   const c = center(e); let dx = c.x - G.x, dy = c.y - (G.y - 6); if (o.dir){ dx = o.dir.x; dy = o.dir.y; }
   const d = Math.hypot(dx, dy) || 1, kb = (o.kb ?? 110)*(e.boss ? .12 : 1);
@@ -1322,6 +1352,7 @@ function bossDefeated(e){
   if (last){ mode = 'done'; setTimeout(G.p.mrs ? mrsVictory : finale, 1900); return; }
   G.maxHp += 12; G.atk += 3; G.def += 1; G.hp = G.maxHp; G.spMax += 1; G.sp = G.spMax;
   const life = G.p.mrs && (G.floor === 4 || G.floor === 9) && G.lives < 5; if (life) G.lives++;
+  if (G.p.mrs && PAINT_CODES[G.floor]) dropScroll(e);
   setTimeout(() => banner('LEVEL UP!', 'Max HP +12 · Power +3 · +1 Special' + (life ? ' · +1 LIFE' : ''), 2600), 700);
 }
 function enemyShot(e, ang, speed, mult, kind, r=4){
@@ -1592,7 +1623,7 @@ function drawWeather(kind, n, ox, oy){
 const MRS_SAVE = 'mrs-claus-run-v1', MRS_BEST = 'mrs-claus-best-v1';
 let mrsPending = null;
 function mrsLoad(){ try { const s = JSON.parse(localStorage.getItem(MRS_SAVE) || 'null'); return s && s.floor < FLOORS.length && MOVES[s.ab] ? s : null; } catch(e){ return null; } }
-function mrsSave(){ if (!G || !G.p.mrs) return; try { localStorage.setItem(MRS_SAVE, JSON.stringify({ floor:G.floor, ab:G.ab, maxHp:G.maxHp, atk:G.atk, def:G.def, spMax:G.spMax, cocoa:G.cocoa, lives:G.lives, who:G.who, run:G.run, reported:G.reported || 0 })); } catch(e){} }
+function mrsSave(){ if (!G || !G.p.mrs) return; try { localStorage.setItem(MRS_SAVE, JSON.stringify({ floor:G.floor, ab:G.ab, maxHp:G.maxHp, atk:G.atk, def:G.def, spMax:G.spMax, cocoa:G.cocoa, lives:G.lives, who:G.who, run:G.run, reported:G.reported || 0, sword:G.sword ? 1 : 0 })); } catch(e){} }
 /* Family leaderboard for Mrs Claus runs (kept on the Railway server, separate from the locks) */
 let mrsWho = null;
 const Board = {
@@ -1600,7 +1631,7 @@ const Board = {
   base(){ return LOCK_API.replace(/\/$/, ''); },
   async top(){ if (!LOCK_API) return null; const r = await fetch(this.base() + '/leaderboard', { cache:'no-store' }); if (!r.ok) throw new Error('bad'); const j = await r.json(); return Array.isArray(j.top) ? j.top : []; },
   report(floor){   // floor reached (1-20), or 21 for clearing everything
-    if (!LOCK_API || !G || !G.p.mrs || !G.who || !G.run) return;
+    if (!LOCK_API || !G || !G.p.mrs || !G.who || !G.run || G.sword) return;   // Candy Cane Sword runs stay off the leaderboard
     const g = G;
     this.q = this.q.then(async () => {
       for (let f = (g.reported || 0) + 1; f <= floor; f++){
@@ -1627,8 +1658,10 @@ function mrsGameOver(){
 function mrsVictory(){
   Board.report(FLOORS.length + 1); mrsRecord(FLOORS.length); mrsClear(); showHud(false); hideBossBar(); Snd.jingle();
   revealEl.innerHTML = `<h1 class="title">IMPOSSIBLE!<span>Mrs Claus saved Christmas</span></h1>
-    <div class="scroll">Old Man Winter melts away.<br>All ${FLOORS.length} floors cleared<br>with ${esc(G.ap.name)}'s powers.<br><br><div class="who">LEGEND</div>Nobody was supposed to do this.</div>
+    <div class="scroll">Old Man Winter melts away.<br>All ${FLOORS.length} floors cleared<br>with ${esc(G.ap.name)}'s powers.<br><br><div class="who">LEGEND</div>Nobody was supposed to do this.<br><br>
+      Old Man Winter left one last scroll. Tap these tiles in order on <b>any painting</b>, or on <b>Enter a secret code</b> before a run, to get the <b class="warn">🍭 Candy Cane Sword</b>: it beats any foe or boss in one hit.<div id="swordSlot"></div>Write it down or snap a photo!</div>
     <button class="big ghost" type="button" onclick="location.reload()">Back to start</button>`;
+  { const lf = FLOORS[FLOORS.length - 1]; document.getElementById('swordSlot').appendChild(paintFrame(lf.boss, lf.theme, SWORD_CODE)); }
   revealEl.classList.add('show');
 }
 function showMrs(){
@@ -1636,12 +1669,14 @@ function showMrs(){
   confirmEl.innerHTML = `
     <h1 class="title">MRS CLAUS<span>The Endless Dungeon</span></h1>
     <div class="panel">Not part of the Secret Santa draw. She beats Evil Santa and keeps going: <b>${FLOORS.length - 3} more floors</b>, each with its own boss, each much harder than the last.<br><br>
-      ❤ <b>3 lives</b> for the whole run (+1 after floors 5 and 10). <b>No healing fireplaces</b>: dying sends her back to the start of the floor. Progress saves on this device at every floor.${best ? `<br><br>🏆 Best on this device: <b>Floor ${best}</b>` : ''}</div>
+      ❤ <b>3 lives</b> for the whole run (+1 after floors 5 and 10). <b>No healing fireplaces</b>: dying sends her back to the start of the floor. Progress saves on this device at every floor.<br><br>🖼 A strange <b>painting</b> hangs on floors 5, 10 and 15. Bosses on those floors know its secret.${best ? `<br><br>🏆 Best on this device: <b>Floor ${best}</b>` : ''}</div>
     <div class="panel" id="shuf"></div>
     <div id="mrsBtns"></div>
+    <button class="big ghost" id="codeBtn" type="button">${swordWaiting() ? '🍭 Sword ready for your next run' : '🖼 Enter a secret code'}</button>
     <button class="big ghost" id="back" type="button">◀ Back</button>`;
   confirmEl.classList.add('show'); confirmEl.scrollTop = 0;
   document.getElementById('back').onclick = () => confirmEl.classList.remove('show');
+  document.getElementById('codeBtn').onclick = () => { Snd.unlock(); openCode('menu'); };
   const btns = document.getElementById('mrsBtns');
   if (save){
     showAbility(save.ab, `Saved run${save.who ? ' (' + esc(save.who) + ')' : ''}: <b>Floor ${save.floor + 1}</b> · ❤${save.lives}`);
@@ -1701,7 +1736,8 @@ function shotsUpdate(dt){
   for (const s of G.shots){
     s.t += dt; s.x += s.vx*dt; s.y += s.vy*dt;
     if (s.kind === 'bigsnow' && Math.random() < .5) burst(s.x, s.y + 4, 1, ['#ffffff','#dff3ff'], { min:5, max:20, g:-10, life:.4 });
-    if (s.t > s.life || solidTile(tileAt(Math.floor(s.x/TS), Math.floor(s.y/TS)), 'shot')){ s.dead = true; burst(s.x, s.y, 5, [s.color, '#ffffff'], { min:15, max:50 }); continue; }
+    if (s.t > s.life || solidTile(tileAt(Math.floor(s.x/TS), Math.floor(s.y/TS)), 'shot')){ s.dead = true; burst(s.x, s.y, 5, [s.color, '#ffffff'], { min:15, max:50 });
+      if (tileAt(Math.floor(s.x/TS), Math.floor(s.y/TS)) === 'P') hitPainting(); continue; }
     for (const e of G.enemies){
       if (!e.alive || e.air || s.hit.has(e)) continue; const c = center(e);
       if (Math.abs(c.x - s.x) < e.hw + s.r && Math.abs(c.y - s.y) < e.hh/2 + s.r){
@@ -1744,7 +1780,11 @@ function shotsUpdate(dt){
     sw.t += dt; const hx = G.x, hy = G.y - 6;
     for (const e of G.enemies){
       if (!e.alive || e.air || sw.hit.has(e)) continue; const c = center(e), dx = c.x - hx, dy = c.y - hy, d = Math.hypot(dx, dy);
-      if (d < sw.range + e.hw && (sw.arc >= Math.PI*2 - .01 || angDiff(Math.atan2(dy, dx), sw.ang) < sw.arc/2 + .2)){ sw.hit.add(e); hitEnemy(e, sw.mult, { kb:sw.kb, crit:sw.spin ? undefined : undefined }); }
+      if (d < sw.range + e.hw && (sw.arc >= Math.PI*2 - .01 || angDiff(Math.atan2(dy, dx), sw.ang) < sw.arc/2 + .2)){ sw.hit.add(e); hitEnemy(e, sw.mult, { kb:sw.kb, cane:sw.cane }); }
+    }
+    if (G.paint && !sw.paint && mode === 'play'){   // swinging at the painting opens it
+      const dx = G.paint.gx*TS + 8 - hx, dy = G.paint.gy*TS + 10 - hy, d = Math.hypot(dx, dy);
+      if (d < sw.range + 10 && (sw.arc >= Math.PI*2 - .01 || angDiff(Math.atan2(dy, dx), sw.ang) < sw.arc/2 + .3)){ sw.paint = true; hitPainting(); }
     }
     if (sw.t >= sw.dur) G.swing = null;
   }
@@ -1769,6 +1809,174 @@ function nextFloor(){
     if (G.p.mrs){ mrsSave(); Board.report(G.floor + 1); }
     banner('FLOOR ' + (G.floor + 1) + (G.p.mrs ? ' / ' + FLOORS.length : ''), FLOORS[G.floor].name, 2200);
   }, 520);
+}
+
+/* =====================================================================
+   SECRET PAINTINGS (Mrs Claus run). A portrait hangs on floors 5, 10 and 15.
+   Hit it, tap its tiles in the right order, and a secret passage takes her
+   to the next painting (5 floors on). The boss of each painting floor drops
+   a scroll with that painting's answer. Beating all 20 floors shows the
+   Candy Cane Sword code, which works on any painting or from the menu.
+   Tiles are numbered 0-34, left to right, top to bottom (5 wide, 7 tall).
+   ===================================================================== */
+const PAINT_CODES = { 4:[10,19,0,8,32], 9:[15,34,0,19,33,17], 14:[2,21,9,32,34,17,30] };
+const SWORD_CODE = [21,19,23,31,13,7,14,34];
+const SWORD_SAVE = 'mrs-claus-sword-v1';   // set by the menu code screen: the next run starts with the sword
+const swordWaiting = () => { try { return localStorage.getItem(SWORD_SAVE) === '1'; } catch(e){ return false; } };
+const paintTarget = n => Math.min(FLOORS.length - 1, n + 5);
+const sameCode = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const paintEl = document.getElementById('painting');
+let codeState = null;
+
+// Hang the painting on a flat stretch of wall a few steps from the start, facing the floor
+function placePainting(){
+  const sx = Math.floor(G.x/TS), sy = Math.floor(G.y/TS); let best = null, bs = 1e9;
+  G.grid.forEach((row, y) => row.forEach((c, x) => {
+    if (c !== '#' || tileAt(x, y + 1) !== '.' || tileAt(x - 1, y) !== '#' || tileAt(x + 1, y) !== '#') return;
+    const sc = Math.abs(Math.hypot(x - sx, y - sy) - 3.2) + (y > sy ? 3 : 0);
+    if (sc < bs){ bs = sc; best = { gx:x, gy:y }; }
+  }));
+  if (!best) return;
+  G.grid[best.gy][best.gx] = 'P';
+  G.paint = Object.assign(best, { cd:0, t:0, hinted:false });
+}
+function paintingUpdate(dt){
+  const p = G.paint;
+  if (p){ p.cd -= dt; p.t += dt;
+    if (!p.hinted && p.t > 2.6 && Math.hypot(p.gx*TS + 8 - G.x, p.gy*TS + 20 - G.y) < 44){ p.hinted = true; banner('A STRANGE PAINTING', 'Hit it and see what happens...', 2400); } }
+  const s = G.scroll;
+  if (s){ s.t += dt;
+    const near = s.t > 1.1 && Math.hypot(s.x - G.x, s.y - G.y) < 11;
+    if (near && !s.inside){ s.inside = true; openScroll(s.floor); }
+    else if (!near) s.inside = false; }
+}
+function hitPainting(){
+  const p = G.paint; if (!p || p.cd > 0 || mode !== 'play') return;
+  p.cd = 1; const x = p.gx*TS + 8, y = p.gy*TS + 9;
+  burst(x, y, 18, ['#ffe14d','#ffffff','#d9b44a'], { min:20, max:70, glow:true }); shake(4); Snd.hit(); Snd.tone(880, .3, 'triangle', .04, .05, 1.5);
+  mode = 'code'; clearInput();
+  setTimeout(() => { if (G && mode === 'code') openCode('painting'); }, 300);
+}
+function dropScroll(e){
+  G.scroll = { x:e.x, y:e.y, t:0, inside:false, floor:G.floor };
+  setTimeout(() => { if (G && G.scroll) floatText(G.scroll.x, G.scroll.y - 14, 'SECRET SCROLL!', '#ffe14d', true); }, 1200);
+}
+function clearInput(){
+  for (const k in keyDirs){ keyDirs[k] = false; padDirs[k] = false; } btn.atkKey = btn.atkPad = btn.spQueued = btn.cocoaQueued = false; syncHeld();
+  document.querySelectorAll('#controls .on').forEach(el => el.classList.remove('on'));
+}
+// The portrait: that floor's boss, posed in front of its room's colors
+function portrait(type, theme){
+  const c = document.createElement('canvas'); c.width = 60; c.height = 84; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const th = THEMES[theme] || THEMES.ice;
+  const g = x.createLinearGradient(0, 0, 0, 84); g.addColorStop(0, th.face2); g.addColorStop(1, th.top); x.fillStyle = g; x.fillRect(0, 0, 60, 84);
+  for (let i = 0; i < 120; i++){ const h = hash(i + 3, 11); x.fillStyle = i % 3 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.14)'; x.fillRect(h % 60, (h >> 8) % 84, 2, 2); }
+  const rg = x.createRadialGradient(30, 40, 3, 30, 40, 34); rg.addColorStop(0, 'rgba(255,225,120,.38)'); rg.addColorStop(1, 'rgba(255,225,120,0)'); x.fillStyle = rg; x.fillRect(0, 0, 60, 84);
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(30, 67, 19, 4, 0, 0, Math.PI*2); x.fill();
+  x.drawImage(monSprites[type].r, 6, 19, 48, 48);
+  x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, 0, 60, 2); x.fillRect(0, 0, 2, 84);
+  return c;
+}
+// marks = the tiles to number (a scroll), or null for a blank grid to tap
+function paintFrame(type, theme, marks){
+  const fr = document.createElement('div'); fr.className = 'pframe' + (marks ? '' : ' live');
+  fr.appendChild(portrait(type, theme));
+  const g = document.createElement('div'); g.className = 'pgrid'; fr.appendChild(g);
+  for (let i = 0; i < 35; i++){
+    const b = document.createElement('div'); b.className = 'pcell'; b.dataset.i = i;
+    const k = marks ? marks.indexOf(i) : -1; if (k >= 0){ b.classList.add('on'); b.textContent = k + 1; }
+    if (!marks){ b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Row ' + (Math.floor(i/5) + 1) + ', column ' + (i % 5 + 1)); }
+    g.appendChild(b);
+  }
+  return fr;
+}
+function openCode(where){
+  clearInput();
+  const inRun = where === 'painting', f = inRun ? FLOORS[G.floor] : FLOORS[FLOORS.length - 1];
+  const code = inRun ? PAINT_CODES[G.floor] : null;
+  codeState = { where, picks:[], busy:false, code };
+  paintEl.innerHTML = `
+    <h1 class="title">${inRun ? 'THE PAINTING' : 'SECRET CODE'}<span>${inRun ? 'Floor ' + (G.floor + 1) : 'Old Man Winter\'s portrait'}</span></h1>
+    <p class="sub">${inRun ? `Tap its tiles in the right order to open a secret passage to <b>Floor ${paintTarget(G.floor) + 1}</b>.` : `Know Old Man Winter's code? Tap the tiles in order. Beat all ${FLOORS.length} floors to learn it.`}</p>
+    <div id="pslot"></div>
+    <div class="pmsg" id="pmsg">${inRun ? 'The eyes seem to follow you...' : '&nbsp;'}</div>
+    <button class="big" id="ptry" type="button">✔ TRY IT</button>
+    <div class="prow"><button class="big ghost" id="pclear" type="button">↺ Clear</button><button class="big red" id="pclose" type="button">✕ ${inRun ? 'Back' : 'Close'}</button></div>`;
+  const fr = paintFrame(f.boss, f.theme, null), grid = fr.querySelector('.pgrid');
+  document.getElementById('pslot').appendChild(fr);
+  const msg = document.getElementById('pmsg');
+  const reset = () => { codeState.picks = []; grid.className = 'pgrid'; grid.querySelectorAll('.pcell').forEach(c => { c.classList.remove('on'); c.textContent = ''; }); };
+  const wrong = () => {
+    codeState.busy = true; grid.classList.add('bad'); Snd.bump(); Snd.tone(150, .35, 'sawtooth', .05, .05, .6);
+    msg.textContent = 'Nothing happens... wrong order.';
+    setTimeout(() => { if (!codeState) return; reset(); codeState.busy = false; }, 800);
+  };
+  const check = final => {
+    const p = codeState.picks;
+    if (code && sameCode(p, code)) return win('skip');
+    if (sameCode(p, SWORD_CODE)) return win('sword');
+    if (final || p.length >= 12) wrong();
+  };
+  const win = kind => {
+    codeState.busy = true; grid.classList.add('good'); Snd.win();
+    if (kind === 'skip'){
+      msg.textContent = 'The painting swings open! A secret passage...';
+      const to = paintTarget(G.floor); setTimeout(() => { closeCode(true); jumpToFloor(to); }, 1100);
+    } else if (inRun){
+      msg.textContent = '🍭 THE CANDY CANE SWORD!';
+      setTimeout(() => { closeCode(); G.sword = true; mrsSave(); updateHud(); Snd.jingle(); shake(8);
+        burst(G.x, G.y - 8, 40, ['#ff3b5c','#ffffff','#ffe14d'], { min:20, max:110, g:-30, glow:true, life:1.2 });
+        banner('CANDY CANE SWORD!', 'One hit beats anything', 2600); }, 1100);
+    } else {
+      try { localStorage.setItem(SWORD_SAVE, '1'); } catch(e){}
+      msg.textContent = '🍭 Your next run starts with the Candy Cane Sword! (It stays off the leaderboard.)';
+      document.getElementById('ptry').style.display = 'none'; document.getElementById('pclear').style.display = 'none';
+      const cb = document.getElementById('codeBtn'); if (cb) cb.textContent = '🍭 Sword ready for your next run';
+      codeState.busy = false; codeState.done = true;
+    }
+  };
+  grid.addEventListener('pointerdown', e => {
+    e.preventDefault(); const c = e.target.closest('.pcell'); if (!c || !codeState || codeState.busy || codeState.done) return;
+    const i = +c.dataset.i; if (codeState.picks.includes(i)) return;
+    codeState.picks.push(i); c.classList.add('on'); c.textContent = codeState.picks.length;
+    Snd.unlock(); Snd.tone(392 + codeState.picks.length*70, .08, 'triangle', .05);
+    msg.textContent = codeState.picks.length + (codeState.picks.length === 1 ? ' tile' : ' tiles');
+    check(false);
+  });
+  document.getElementById('ptry').onclick = () => { if (!codeState || codeState.busy) return; if (!codeState.picks.length){ msg.textContent = 'Tap some tiles first.'; return; } check(true); };
+  document.getElementById('pclear').onclick = () => { if (!codeState || codeState.busy) return; reset(); msg.innerHTML = '&nbsp;'; };
+  document.getElementById('pclose').onclick = () => { if (!codeState || codeState.busy) return; closeCode(); };
+  paintEl.classList.add('show'); paintEl.scrollTop = 0;
+}
+function openScroll(fl){
+  clearInput(); mode = 'code'; codeState = { where:'scroll', busy:false };
+  const f = FLOORS[fl];
+  paintEl.innerHTML = `
+    <h1 class="title">SECRET SCROLL<span>The painting on Floor ${fl + 1}</span></h1>
+    <p class="sub">Hit the painting on Floor ${fl + 1} and tap these tiles in this order to skip to <b>Floor ${paintTarget(fl) + 1}</b>. It works right now, or on your next run.</p>
+    <div id="pslot"></div>
+    <p class="sub">Write it down or snap a photo.<br>The scroll stays on the floor if you need another look.</p>
+    <button class="big" id="pclose" type="button">✔ GOT IT</button>`;
+  document.getElementById('pslot').appendChild(paintFrame(f.boss, f.theme, PAINT_CODES[fl]));
+  document.getElementById('pclose').onclick = () => closeCode();
+  paintEl.classList.add('show'); paintEl.scrollTop = 0; Snd.heal();
+}
+function closeCode(keepMode){
+  paintEl.classList.remove('show'); codeState = null; clearInput();
+  if (G && mode === 'code' && !keepMode){ mode = 'play'; G.inv = Math.max(G.inv, .6); if (G.paint) G.paint.cd = .8; }
+}
+// The secret passage: she arrives with the level-ups of every boss she skipped (but not the bonus lives)
+function jumpToFloor(n){
+  const ups = n - G.floor - (G.bossDown[G.floor] ? 1 : 0);
+  mode = 'trans'; Snd.stairs(); fx.fade = 0; fx.fadeDir = 1;
+  burst(G.x, G.y - 8, 40, ['#ffe14d','#ffffff','#b89cff'], { min:20, max:110, g:-30, glow:true, life:1.2 });
+  setTimeout(() => {
+    for (let i = 0; i < ups; i++){ G.maxHp += 12; G.atk += 3; G.def += 1; G.spMax += 1; }
+    G.hp = G.maxHp; G.sp = G.spMax;
+    loadFloor(n); updateHud(); fx.fadeDir = -1; mode = 'play'; G.inv = 1.2;
+    mrsSave(); Board.report(G.floor + 1);
+    banner('SECRET PASSAGE!', 'Floor ' + (n + 1) + ' / ' + FLOORS.length + (ups ? ' · Level up x' + ups : ''), 2600);
+  }, 700);
 }
 
 /* ---------- Finale + reveal ---------- */
@@ -1881,10 +2089,11 @@ async function startGame(i, save){
   if (!mrs) try { const l = await Lock.list(); if (l.includes(PLAYERS[i].name)){ confirmEl.classList.remove('show'); loadTitle(); return; } } catch(e){}
   if (mrs && !save && !mrsPending) return;
   newRun(i, mrs ? save : null); loadFloor(mrs && save ? save.floor : 0);
+  let sword = false; if (mrs && swordWaiting()){ G.sword = sword = true; try { localStorage.removeItem(SWORD_SAVE); } catch(e){} }
   if (mrs){ mrsSave(); Board.report(G.floor + 1); }
   confirmEl.classList.remove('show'); titleEl.classList.remove('show');
   mode = 'play'; showHud(true); updateHud(); fx.fade = 1; fx.fadeDir = -1;
-  banner('FLOOR ' + (G.floor + 1) + (mrs ? ' / ' + FLOORS.length : ''), FLOORS[G.floor].name, 2200);
+  banner('FLOOR ' + (G.floor + 1) + (mrs ? ' / ' + FLOORS.length : ''), sword ? '🍭 The Candy Cane Sword is yours!' : FLOORS[G.floor].name, 2200);
   if (mrs) mrsPending = null;
 }
 
@@ -1936,10 +2145,10 @@ function buildLayer(){
   const f = FLOORS[G.floor], th = THEMES[f.theme], gw = G.grid[0].length, gh = G.grid.length;
   const c = document.createElement('canvas'); c.width = gw*TS; c.height = gh*TS; const x = c.getContext('2d');
   const P = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-  const isWall = (gx, gy) => tileAt(gx, gy) === '#';
+  const isWall = (gx, gy) => { const w = tileAt(gx, gy); return w === '#' || w === 'P'; };
   for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++){
     const t = G.grid[gy][gx], sx = gx*TS, sy = gy*TS, h = hash(gx, gy);
-    if (t === '#'){
+    if (t === '#' || t === 'P'){
       const open = !isWall(gx, gy + 1) && gy + 1 < gh;
       P(sx, sy, 16, 16, th.top);
       // roof texture
@@ -1952,6 +2161,12 @@ function buildLayer(){
           if (h % 4 === 0 && f.theme === 'workshop'){ P(sx + 6, sy + 8, 4, 3, '#d63a3a'); P(sx + 7, sy + 8, 2, 3, '#f2c14e'); } }
         else if (th.tex === 'speckle'){ P(sx, sy + 7, 16, 2, th.trim); for (let i = 0; i < 16; i += 3) P(sx + i, sy + 9, 2, 1 + (hash(gx*16 + i, gy) % 4), th.trim); P(sx, sy + 14, 16, 2, th.face2); }
         else { P(sx, sy + 7, 16, 1, th.trim); P(sx + 2 + h % 9, sy + 9, 1, 5, '#5a7ec0'); P(sx + 1 + (h >> 4) % 12, sy + 10, 2, 1, '#bfe6ff'); P(sx, sy + 15, 16, 1, th.face2); }
+      }
+      if (t === 'P'){   // the secret painting: a gold frame with this floor's boss inside
+        x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(sx + 3, sy + 2, 12, 15);
+        P(sx + 2, sy + 0, 12, 16, '#3a2410'); P(sx + 3, sy + 1, 10, 14, '#d9b44a'); P(sx + 3, sy + 1, 10, 1, '#ffe9a0'); P(sx + 12, sy + 2, 1, 13, '#a07a24');
+        P(sx + 4, sy + 2, 8, 12, th.face2); P(sx + 4, sy + 11, 8, 3, 'rgba(0,0,0,.25)');
+        x.imageSmoothingEnabled = false; x.drawImage(monSprites[f.boss].r, sx + 4, sy + 4, 8, 8);
       }
       continue;
     }
@@ -2023,6 +2238,7 @@ function drawDynamicTiles(x0, y0, x1, y1){
       const s = (Math.floor(T/3) + gx*5 + gy*9) % 70; if (s < 6) px(sx + 3 + s, sy + 3 + s, 2, 2, '#ffffff');
     }
     else if (t === 'K' && (T >> 4) % 2){ px(sx + 13, sy + 3, 2, 2, '#fff'); px(sx + 1, sy + 4, 1, 1, '#fff'); }
+    else if (t === 'P'){ const k = (T + gx*13) % 140; if (k < 10){ ctx.globalAlpha = .6; px(sx + 4 + Math.floor(k*.8), sy + 2, 1, 12, '#ffffff'); ctx.globalAlpha = 1; } }
     else if (t === 'F'){
       const fc = FLAME[THEMES[f.theme].flame], fl = Math.sin(T/5)*1.5, fl2 = Math.sin(T/3.3 + 1)*1;
       px(sx + 5, sy + 10 - fl, 6, 5 + fl, fc[0]); px(sx + 4, sy + 12 - fl2, 2, 3 + fl2, fc[1]);
@@ -2165,6 +2381,10 @@ function renderWorld(){
   drawDynamicTiles(x0, y0, x1, y1);
   for (const p of G.pickups){ const b = Math.sin(p.t*5)*1.5, blink = p.t > 11 && (T >> 2) % 2; if (blink) continue; shadow(p.x, p.y + 1, 3, 1);
     const bx = rp(p.x - 3), by = rp(p.y - 6 + b); px(bx, by, 6, 5, '#1a1c2c'); px(bx + 1, by + 1, 4, 3, '#ff8fb1'); px(bx - 1, by + 1, 1, 3, '#f4f4f4'); px(bx + 6, by + 1, 1, 3, '#f4f4f4'); px(bx + 1, by + 1, 1, 1, '#fff'); }
+  if (G.scroll){ const s = G.scroll, drop = Math.max(0, 1 - s.t*1.6), y = s.y - 9 + Math.sin(s.t*4)*1.5 - drop*drop*40;
+    shadow(s.x, s.y - 1, 5, 1.6); const bx = rp(s.x - 5), by = rp(y);
+    px(bx, by, 10, 7, '#4a2c12'); px(bx + 1, by + 1, 8, 5, '#f3e3b5'); px(bx - 1, by - 1, 2, 9, '#d8bd7a'); px(bx + 9, by - 1, 2, 9, '#d8bd7a');
+    px(bx + 3, by + 2, 4, 1, '#8a5a2b'); px(bx + 3, by + 4, 3, 1, '#8a5a2b'); px(bx + 7, by + 3, 2, 2, '#c8283c'); }
   for (const h of G.hazards) drawHazard(h);
   for (const r of G.rings){ const p = r.t/r.dur; ctx.save(); ctx.globalAlpha = (1 - p)*.8; ctx.strokeStyle = r.color; ctx.lineWidth = 3*(1 - p) + .5;
     ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r0 + (r.r1 - r.r0)*p, (r.r0 + (r.r1 - r.r0)*p)*.65, 0, 0, Math.PI*2); ctx.stroke(); ctx.restore(); }
@@ -2193,7 +2413,9 @@ function renderWorld(){
     else if (t === '~' && (gx + gy) % 2 === 0 && LIQ[th.liq].glow) addLight(gx*TS + 8, gy*TS + 8, 22, .5);
     else if (t === 'S' && G.bossDown[G.floor]) addLight(gx*TS + 8, gy*TS + 8, 34);
     else if (t === 'K') addLight(gx*TS + 8, gy*TS + 8, 18, .7);
+    else if (t === 'P') addLight(gx*TS + 8, gy*TS + 12, 30, .8);
   }
+  if (G.scroll) addLight(G.scroll.x, G.scroll.y - 8, 26, .9);
   for (const s of G.shots) addLight(s.x, s.y, s.kind === 'bigsnow' ? 26 : 16, .8);
   for (const s of G.eshots) if (s.kind === 'ember' || s.kind === 'coal') addLight(s.x, s.y, 14, .7);
   for (const e of G.enemies) if (e.alive && e.boss && e.active) addLight(e.x, e.y - e.hh, 50, .7);
