@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PLAYERS = ['David', 'Juli', 'Jordan', 'Erin', 'Dick', 'Dawn', 'Chelsea', 'Jake'];
-const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://invert-able.com,https://www.invert-able.com').split(',').map(s => s.trim());
+const ALLOWED = (process.env.ALLOWED_ORIGINS || 'https://reeherygood.com,https://www.reeherygood.com,https://invert-able.com,https://www.invert-able.com').split(',').map(s => s.trim());
 const RESET_TOKEN = process.env.RESET_TOKEN || '';
 
 let dataDir = process.env.DATA_DIR || '/data';
