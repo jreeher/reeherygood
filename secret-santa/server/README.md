@@ -25,6 +25,8 @@ Send `{}` instead to unlock everyone.
 Stored separately in `/data/scores.json` (the locks stay in `/data/locks.json`).
 `GET /leaderboard` lists everyone's farthest floor. Floor 21 means they cleared all 20.
 
+Runs report each floor with no name (`POST /progress`). When a run ends in the top 5, the player types any name (`POST /claim`, letters/numbers, up to 14). The same name in other capitals updates that entry and keeps its spelling; a name's floor only goes up. The old `POST /score` (family names only) still works for old copies of the page.
+
 Wipe the leaderboard without touching the locks:
 
 ```

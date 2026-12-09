@@ -30,7 +30,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/', (req, res) => res.json({ ok: true, locked: locked.size, kidsLocked: kidsLocked.size }));
+app.get('/', (req, res) => res.json({ ok: true, locked: locked.size, kidsLocked: kidsLocked.size, customNames: true }));
 app.get('/locks', (req, res) => res.json({ locked: [...locked] }));
 
 // First call for a name wins (200). Every later call gets 409.
@@ -73,6 +73,47 @@ app.post('/score', (req, res) => {
     saveScores();
   }
   res.json({ ok: true, top: board() });
+});
+
+// ---------- Custom names (Dec 2026) ----------
+// A run climbs floor by floor with no name (/progress). At the end the player types a name (/claim),
+// which only counts if the run makes the top 5 shown in the game. Existing names and floors are kept as they are.
+const TOP_SHOWN = 5;
+const cleanBoardName = n => typeof n === 'string' ? n.replace(/\s+/g, ' ').trim() : '';
+const makesBoard = floor => { const b = board(); return b.length < TOP_SHOWN || floor > b[TOP_SHOWN - 1].floor; };
+
+app.post('/progress', (req, res) => {
+  const { run, floor } = req.body || {};
+  if (typeof run !== 'string' || !/^[a-z0-9]{8,32}$/i.test(run)) return res.status(400).json({ error: 'bad run' });
+  if (!Number.isInteger(floor) || floor < 1 || floor > MAX_FLOOR) return res.status(400).json({ error: 'bad floor' });
+  const r = scores.runs[run];
+  if (r && r.claimed) return res.status(409).json({ error: 'run is over' });
+  if (!r && floor !== 1) return res.status(409).json({ error: 'runs start on floor 1' });
+  if (r && floor > r.floor + 1) return res.status(409).json({ error: 'skipped a floor', last: r.floor });
+  if (!r || floor > r.floor){
+    scores.runs[run] = Object.assign(r || { name: null }, { floor, t: Date.now() });
+    const ids = Object.keys(scores.runs);   // keep the run list small
+    if (ids.length > 300) ids.sort((a, b) => scores.runs[a].t - scores.runs[b].t).slice(0, ids.length - 300).forEach(id => delete scores.runs[id]);
+    saveScores();
+  }
+  res.json({ ok: true, floor: scores.runs[run].floor, high: makesBoard(scores.runs[run].floor) });
+});
+
+app.post('/claim', (req, res) => {
+  const { run } = req.body || {};
+  const name = cleanBoardName(req.body && req.body.name);
+  if (!/^[A-Za-z0-9 .'!-]{1,14}$/.test(name)) return res.status(400).json({ error: 'bad name' });
+  const r = typeof run === 'string' && scores.runs[run];
+  if (!r) return res.status(409).json({ error: 'unknown run' });
+  if (r.claimed) return res.status(409).json({ error: 'already saved', top: board() });
+  if (!makesBoard(r.floor)) return res.status(409).json({ error: 'not a high score', top: board() });
+  // Same name in any capitals = same entry, keeping its spelling. A name only ever goes up.
+  const key = Object.keys(scores.best).find(k => k.toLowerCase() === name.toLowerCase()) || name;
+  const b = scores.best[key];
+  if (!b || r.floor > b.floor) scores.best[key] = { floor: r.floor, at: Date.now() };
+  r.claimed = true; r.name = key;
+  saveScores();
+  res.json({ ok: true, name: key, top: board() });
 });
 
 // ---------- Kids' Secret Santa (own names + own file; never touches the grown-ups' locks) ----------

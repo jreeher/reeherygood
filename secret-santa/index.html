@@ -103,9 +103,18 @@
   .leader .lbr { display:flex; justify-content:space-between; color:#c9d6e3; }
   .leader .lbr.first { color:#fff; }
   .leader .lbe { color:#9fb3c8; }
-  .whogrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px; }
-  .whobtn { font:inherit; font-size:8px; padding:10px 2px; color:#fff; background:#2a3d57; border:2px solid #556b84; border-radius:5px; cursor:pointer; }
-  .whobtn:hover { border-color:#f2c14e; }
+  .abgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px; }
+  .abbtn { font:inherit; font-size:7px; padding:6px 2px 8px; color:#fff; background:#2a3d57; border:2px solid #556b84; border-radius:5px; cursor:pointer; line-height:1.6; }
+  .abbtn:hover, .abbtn.on { border-color:#f2c14e; }
+  .abbtn canvas { display:block; width:44px; height:44px; margin:0 auto 4px; image-rendering:pixelated; }
+  .abbtn small { display:block; color:#9fb3c8; font-size:6px; }
+  .namebox { margin-top:14px; }
+  .namebox input { font:inherit; font-size:16px; width:100%; box-sizing:border-box; padding:10px; text-align:center; color:#4a2c12; background:#fff8e6;
+    border:3px solid #8a5a2b; border-radius:5px; user-select:text; -webkit-user-select:text; touch-action:manipulation; }
+  .namebox .big { margin-top:10px; }
+  .namebox .nmsg { min-height:1.6em; font-size:clamp(7px,2.2vw,10px); color:#8a2a1a; margin-top:6px; }
+  .scroll .lbr { display:flex; justify-content:space-between; text-align:left; }
+  .scroll .lbr.me { color:var(--red); }
   .card .lock { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
   .card .lock b { background:var(--red); color:#fff; font-size:8px; padding:5px 6px; border:2px solid #fff; transform:rotate(-12deg); }
   .loading { text-align:center; font-size:9px; color:#9fb3c8; margin:30px 0; line-height:2; }
@@ -1075,7 +1084,7 @@ function newRun(pi, save){
         bossDown:[], cp:null, boss:null, msgCd:0, time:0 };
   if (p.mrs && save) Object.assign(G, { maxHp:save.maxHp, hp:save.maxHp, atk:save.atk, def:save.def, spMax:save.spMax, sp:save.spMax, cocoa:save.cocoa, lives:save.lives,
     who:save.who || null, run:save.run || null, reported:save.reported || 0, sword:!!save.sword });
-  else if (p.mrs){ G.who = mrsWho; G.run = newRunId(); G.reported = 0; }
+  else if (p.mrs){ G.who = null; G.run = newRunId(); G.reported = 0; }
 }
 function spawnEnemy(type, x, y, extra){
   const d = MON[type], sc = d.scale || 1, w = SPR[d.spr][0].length;
@@ -1639,24 +1648,61 @@ let mrsPending = null;
 function mrsLoad(){ try { const s = JSON.parse(localStorage.getItem(MRS_SAVE) || 'null'); return s && s.floor < FLOORS.length && MOVES[s.ab] ? s : null; } catch(e){ return null; } }
 function mrsSave(){ if (!G || !G.p.mrs) return; try { localStorage.setItem(MRS_SAVE, JSON.stringify({ floor:G.floor, ab:G.ab, maxHp:G.maxHp, atk:G.atk, def:G.def, spMax:G.spMax, cocoa:G.cocoa, lives:G.lives, who:G.who, run:G.run, reported:G.reported || 0, sword:G.sword ? 1 : 0 })); } catch(e){} }
 /* Family leaderboard for Mrs Claus runs (kept on the Railway server, separate from the locks) */
-let mrsWho = null;
 const Board = {
   q: Promise.resolve(),
   base(){ return LOCK_API.replace(/\/$/, ''); },
   async top(){ if (!LOCK_API) return null; const r = await fetch(this.base() + '/leaderboard', { cache:'no-store' }); if (!r.ok) throw new Error('bad'); const j = await r.json(); return Array.isArray(j.top) ? j.top : []; },
-  report(floor){   // floor reached (1-20), or 21 for clearing everything
-    if (!LOCK_API || !G || !G.p.mrs || !G.who || !G.run || G.sword) return;   // Candy Cane Sword runs stay off the leaderboard
+  report(floor){   // floor reached (1-20), or 21 for clearing everything. No name yet: that comes at the end, for a high score.
+    if (!LOCK_API || !G || !G.p.mrs || !G.run || G.sword) return;   // Candy Cane Sword runs stay off the leaderboard
     const g = G;
     this.q = this.q.then(async () => {
       for (let f = (g.reported || 0) + 1; f <= floor; f++){
-        let r; try { r = await fetch(this.base() + '/score', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ name:g.who, run:g.run, floor:f }) }); } catch(e){ return; }
+        let r; try { r = await fetch(this.base() + '/progress', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ run:g.run, floor:f }) }); } catch(e){ return; }
         if (r.status === 409){ let j = {}; try { j = await r.json(); } catch(e){} if (Number.isInteger(j.last) && j.last >= f){ g.reported = j.last; f = j.last; continue; } return; }
         if (!r.ok) return;
         g.reported = f; if (g === G) mrsSave();
       }
     }).catch(() => {});
   },
+  // After the last report: does this run make the top 5 shown on the title screen?
+  async isHigh(g){
+    if (!LOCK_API || !g.run || g.sword) return false;
+    await this.q;
+    const top = await this.top(), f = g.reported || 0;
+    return f >= 1 && (top.length < 5 || f > top[4].floor);
+  },
+  async claim(g, name){
+    const r = await fetch(this.base() + '/claim', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ run:g.run, name }) });
+    let j = {}; try { j = await r.json(); } catch(e){}
+    return Object.assign({ status:r.status }, j);
+  },
 };
+// The name box on the game-over / victory scroll. Only shows for a run that makes the family top 5.
+function offerName(g){
+  const slot = document.getElementById('nameSlot'); if (!slot) return;
+  Board.isHigh(g).then(high => {
+    if (!high || !document.body.contains(slot)) return;
+    const f = g.reported;
+    slot.innerHTML = `<div class="namebox"><div class="who" style="font-size:clamp(12px,4.5vw,18px);margin:8px 0">NEW HIGH SCORE!</div>
+      ${esc(floorLabel(f))} makes the family top 5.<br>Type your name for the leaderboard:
+      <input id="nameIn" type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Your name">
+      <button class="big" id="nameGo" type="button">🏆 SAVE MY NAME</button><div class="nmsg" id="nameMsg"></div></div>`;
+    const inp = document.getElementById('nameIn'), go = document.getElementById('nameGo'), msg = document.getElementById('nameMsg');
+    if (g.who) inp.value = g.who;   // a run started before names moved to the end
+    const send = async () => {
+      const name = inp.value.replace(/\s+/g, ' ').trim();
+      if (!/^[A-Za-z0-9 .'!-]{1,14}$/.test(name)){ msg.textContent = 'Letters and numbers only, up to 14.'; return; }
+      go.disabled = true; msg.textContent = 'Saving...';
+      let j; try { j = await Board.claim(g, name); } catch(e){ go.disabled = false; msg.textContent = 'Could not reach the leaderboard. Try again.'; return; }
+      if (!j.ok && !Array.isArray(j.top)){ go.disabled = false; msg.textContent = 'Could not save that. Try again.'; return; }
+      Snd.jingle();
+      const me = j.ok ? j.name : null, top = (j.top || []).slice(0, 5);
+      slot.innerHTML = `<div class="namebox"><b>${j.ok ? 'Saved!' : j.error === 'already saved' ? 'Already saved.' : 'Someone just beat it.'}</b><br>🏆 FAMILY RECORD<br>` + top.map((r, k) =>
+        `<div class="lbr${r.name === me ? ' me' : ''}"><span>${['🥇','🥈','🥉','4.','5.'][k]} ${esc(r.name)}</span><span>${esc(floorLabel(r.floor))}</span></div>`).join('') + '</div>';
+    };
+    go.onclick = send; inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); send(); } });
+  }).catch(() => {});
+}
 const floorLabel = f => f > FLOORS.length ? 'beat all ' + FLOORS.length + '!' : 'floor ' + f;
 function newRunId(){ const a = new Uint8Array(8); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random()*256); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); }
 function mrsClear(){ try { localStorage.removeItem(MRS_SAVE); } catch(e){} }
@@ -1665,25 +1711,25 @@ function mrsRecord(f){ try { if (f > mrsBest()) localStorage.setItem(MRS_BEST, S
 function mrsGameOver(){
   mode = 'done'; mrsRecord(G.floor + 1); mrsClear(); showHud(false); hideBossBar(); Snd.lose();
   revealEl.innerHTML = `<h1 class="title">MRS CLAUS<span>has fallen</span></h1>
-    <div class="scroll">She made it to <b class="warn">Floor ${G.floor + 1}</b> of ${FLOORS.length}<br>with ${esc(G.ap.name)}'s powers.<br><br>🏆 Best on this device: Floor ${mrsBest()}</div>
+    <div class="scroll">She made it to <b class="warn">Floor ${G.floor + 1}</b> of ${FLOORS.length}<br>with ${esc(G.ap.name)}'s powers.<br><br>🏆 Best on this device: Floor ${mrsBest()}<div id="nameSlot"></div></div>
     <button class="big ghost" type="button" onclick="location.reload()">Back to start</button>`;
-  revealEl.classList.add('show');
+  revealEl.classList.add('show'); offerName(G);
 }
 function mrsVictory(){
   Board.report(FLOORS.length + 1); mrsRecord(FLOORS.length); mrsClear(); showHud(false); hideBossBar(); Snd.jingle();
   revealEl.innerHTML = `<h1 class="title">IMPOSSIBLE!<span>Mrs Claus saved Christmas</span></h1>
     <div class="scroll">Old Man Winter melts away.<br>All ${FLOORS.length} floors cleared<br>with ${esc(G.ap.name)}'s powers.<br><br><div class="who">LEGEND</div>Nobody was supposed to do this.<br><br>
-      Old Man Winter left one last scroll. Tap these tiles in order on the <b>painting on Floor 1</b> to get the <b class="warn">🍭 Candy Cane Sword</b>: it beats any foe or boss in one hit.<div id="swordSlot"></div>Write it down or snap a photo!</div>
+      Old Man Winter left one last scroll. Tap these tiles in order on the <b>painting on Floor 1</b> to get the <b class="warn">🍭 Candy Cane Sword</b>: it beats any foe or boss in one hit.<div id="swordSlot"></div>Write it down or snap a photo!<div id="nameSlot"></div></div>
     <button class="big ghost" type="button" onclick="location.reload()">Back to start</button>`;
   { const lf = FLOORS[FLOORS.length - 1]; document.getElementById('swordSlot').appendChild(paintFrame(lf.boss, lf.theme, SWORD_CODE)); }
-  revealEl.classList.add('show');
+  revealEl.classList.add('show'); offerName(G);
 }
 function showMrs(){
   const save = mrsLoad(), best = mrsBest();
   confirmEl.innerHTML = `
     <h1 class="title">MRS CLAUS<span>The Endless Dungeon</span></h1>
     <div class="panel">Not part of the Secret Santa draw. She beats Evil Santa and keeps going: <b>${FLOORS.length - 3} more floors</b>, each with its own boss, each much harder than the last.<br><br>
-      ❤ <b>3 lives</b> for the whole run (+1 after floors 5 and 10). <b>No healing fireplaces</b>: dying sends her back to the start of the floor. Progress saves on this device at every floor.${best ? `<br><br>🏆 Best on this device: <b>Floor ${best}</b>` : ''}</div>
+      ❤ <b>3 lives</b> for the whole run (+1 after floors 5 and 10). <b>No healing fireplaces</b>: dying sends her back to the start of the floor. Progress saves on this device at every floor. Make the family top 5 and you can sign the leaderboard at the end.${best ? `<br><br>🏆 Best on this device: <b>Floor ${best}</b>` : ''}</div>
     <div class="panel" id="shuf"></div>
     <div id="mrsBtns"></div>
     <button class="big ghost" id="back" type="button">◀ Back</button>`;
@@ -1694,20 +1740,29 @@ function showMrs(){
     showAbility(save.ab, `Saved run${save.who ? ' (' + esc(save.who) + ')' : ''}: <b>Floor ${save.floor + 1}</b> · ❤${save.lives}`);
     btns.innerHTML = `<button class="big" id="cont" type="button">▶ CONTINUE FROM FLOOR ${save.floor + 1}</button><button class="big red" id="fresh" type="button">↻ NEW RUN (new shuffle)</button>`;
     document.getElementById('cont').onclick = () => startGame(MRS, save);
-    document.getElementById('fresh').onclick = () => { mrsClear(); mrsPending = null; mrsWho = null; showMrs(); };
-  } else if (mrsPending){
-    showAbility(mrsPending, 'Mrs Claus shuffled everyone\'s powers and got...');
-    btns.innerHTML = `<button class="big" id="go" type="button">⚔ ENTER THE DUNGEON</button>`;
-    document.getElementById('go').onclick = () => startGame(MRS, null);
-  } else if (!mrsWho) pickWho(btns);
-  else shuffleAbilities(btns);
+    document.getElementById('fresh').onclick = () => { mrsClear(); mrsPending = null; showMrs(); };
+  } else if (mrsPending) readyAbility(btns, 'Mrs Claus will fight with...');
+  else pickAbility(btns);
 }
-function pickWho(btns){
+// Choose which hero's powers Mrs Claus takes into the dungeon (or let her shuffle)
+function pickAbility(btns){
   const box = document.getElementById('shuf');
-  box.innerHTML = `Who's playing? Your best floor goes on the family leaderboard.<div class="whogrid"></div>`;
-  const g = box.querySelector('.whogrid');
-  PLAYERS.filter(p => !p.mrs).forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.className = 'whobtn'; b.textContent = p.name;
-    b.onclick = () => { Snd.unlock(); Snd.blip(); mrsWho = p.name; shuffleAbilities(btns); }; g.appendChild(b); });
+  box.innerHTML = `Choose her powers:<div class="abgrid"></div>`;
+  const g = box.querySelector('.abgrid');
+  PLAYERS.forEach((p, i) => { if (p.mrs) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'abbtn';
+    const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(heroSprites[i][0].r, 0, 0); b.appendChild(c);
+    b.appendChild(document.createTextNode(p.name)); const sm = document.createElement('small'); sm.textContent = MOVES[p.name].label; b.appendChild(sm);
+    b.onclick = () => { Snd.unlock(); Snd.blip(); mrsPending = p.name; readyAbility(btns, 'Mrs Claus will fight with...'); };
+    g.appendChild(b); });
+  btns.innerHTML = `<button class="big ghost" id="shufBtn" type="button">🎲 SURPRISE ME (shuffle)</button>`;
+  document.getElementById('shufBtn').onclick = () => shuffleAbilities(btns);
+}
+function readyAbility(btns, lead){
+  showAbility(mrsPending, lead);
+  btns.innerHTML = `<button class="big" id="go" type="button">⚔ ENTER THE DUNGEON</button><button class="big ghost" id="repick" type="button">↺ PICK DIFFERENT POWERS</button>`;
+  document.getElementById('go').onclick = () => startGame(MRS, null);
+  document.getElementById('repick').onclick = () => { Snd.blip(); mrsPending = null; pickAbility(btns); };
 }
 function showAbility(ab, lead){
   const i = PLAYERS.findIndex(p => p.name === ab), p = PLAYERS[i];
@@ -1719,18 +1774,17 @@ function showAbility(ab, lead){
 function shuffleAbilities(btns){
   const box = document.getElementById('shuf'), pool = PLAYERS.filter(p => !p.mrs).map(p => p.name);
   const pick = pool[(Math.random()*pool.length)|0];
-  box.innerHTML = `<div class="hero-row"><canvas id="shufCv" width="16" height="16" style="width:96px;height:96px;image-rendering:pixelated;background:#0d1b2a;border:3px solid #33506f;border-radius:6px"></canvas><div>${esc(mrsWho || '')}${mrsWho ? ', ' : ''}Mrs Claus is shuffling everyone's powers...<br><br><b id="shufName">?</b></div></div>`;
+  box.innerHTML = `<div class="hero-row"><canvas id="shufCv" width="16" height="16" style="width:96px;height:96px;image-rendering:pixelated;background:#0d1b2a;border:3px solid #33506f;border-radius:6px"></canvas><div>Mrs Claus is shuffling everyone's powers...<br><br><b id="shufName">?</b></div></div>`;
   const cvs = document.getElementById('shufCv').getContext('2d'), nm = document.getElementById('shufName');
   let step = 0, idx = 0; const total = 22 + pool.indexOf(pick) + pool.length*(1 + (Math.random()*2|0));
   const tick = () => {
     idx = step % pool.length; const hi = PLAYERS.findIndex(p => p.name === pool[idx]);
     cvs.clearRect(0, 0, 16, 16); cvs.drawImage(heroSprites[hi][0].r, 0, 0); nm.textContent = pool[idx].toUpperCase(); Snd.tone(500 + (step % 8)*60, .04, 'square', .03);
     step++;
-    if (pool[idx] === pick && step >= total){ mrsPending = pick; Snd.win(); showAbility(pick, 'Mrs Claus shuffled everyone\'s powers and got...');
-      btns.innerHTML = `<button class="big" id="go" type="button">⚔ ENTER THE DUNGEON</button>`; document.getElementById('go').onclick = () => startGame(MRS, null); return; }
+    if (pool[idx] === pick && step >= total){ mrsPending = pick; Snd.win(); readyAbility(btns, 'Mrs Claus shuffled everyone\'s powers and got...'); return; }
     setTimeout(tick, 50 + Math.max(0, step - total + 12)*25);
   };
-  Snd.unlock(); tick();
+  btns.innerHTML = ''; Snd.unlock(); tick();
 }
 
 function enemyUpdate(e, dt){
@@ -2058,7 +2112,7 @@ async function loadTitle(){
   mb.appendChild(bigSprite(heroSprites[MRS][0].r));
   const best = mrsBest(), save = mrsLoad();
   const info = document.createElement('div');
-  info.innerHTML = `<div class="nm">MRS CLAUS</div><div class="cl">Bonus hero · not in the draw<br>${FLOORS.length} floors · steals a random hero's powers</div><div class="tag">${save ? '▶ Saved run on floor ' + (save.floor + 1) : best ? '🏆 Best: floor ' + best : 'Can anyone reach floor ' + FLOORS.length + '?'}</div>`;
+  info.innerHTML = `<div class="nm">MRS CLAUS</div><div class="cl">Bonus hero · not in the draw<br>${FLOORS.length} floors · pick any hero's powers</div><div class="tag">${save ? '▶ Saved run on floor ' + (save.floor + 1) : best ? '🏆 Best: floor ' + best : 'Can anyone reach floor ' + FLOORS.length + '?'}</div>`;
   mb.appendChild(info); mb.onclick = () => { Snd.unlock(); Snd.blip(); showMrs(); };
   grid.after(mb);
   const lb = document.createElement('div'); lb.className = 'leader'; mb.after(lb);
