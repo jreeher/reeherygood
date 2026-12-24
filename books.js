@@ -87,3 +87,59 @@
   label();
   requestAnimationFrame(now => { last = now; step(now); });
 }
+
+// Each big book starts closed, showing its cover, and opens as it nears the
+// middle of the window, or when it is clicked. It closes again when it drops
+// back to the bottom; one opened by a click waits until it is out of view.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const books = [...document.querySelectorAll('.book .open')].map(img => ({ img, box: null }));
+
+  const build = book => {
+    const cover = book.img.closest('.book').querySelector('.text .closed img');
+    const box = document.createElement('div');
+    box.className = 'flip';
+    book.img.replaceWith(box);
+    box.innerHTML = '<div class="turn" aria-hidden="true"><div class="pages"></div><div class="under"></div><div class="leaf"><div class="inside"></div><div class="front"></div></div></div>';
+    box.prepend(book.img);
+    for (const part of box.querySelectorAll('.under, .inside')) part.style.backgroundImage = `url("${book.img.src}")`;
+    box.querySelector('.front').style.backgroundImage = `url("${cover.src}")`;
+    box.querySelector('.leaf').addEventListener('transitionend', e => {
+      if (e.propertyName === 'transform' && box.classList.contains('opened')) box.classList.add('settled');
+    });
+    box.addEventListener('click', e => {
+      if (!box.classList.contains('opened') && e.target.closest('.leaf, .under, .pages')) {
+        book.clicked = true;
+        box.classList.add('opened');
+      }
+    });
+    book.box = box;
+  };
+
+  let queued = false;
+  const look = () => {
+    queued = false;
+    const page = document.documentElement;
+    const atEnd = scrollY > 0 && scrollY + innerHeight >= page.scrollHeight - 4;
+    for (const book of books) {
+      const spot = (book.box || book.img).getBoundingClientRect();
+      if (!spot.width) continue;
+      if (!book.box) {
+        if (spot.top > innerHeight * 2.5) continue;
+        build(book);
+      }
+      const middle = (spot.top + spot.bottom) / 2 / innerHeight;
+      if (middle < 0.62 || atEnd) {
+        book.clicked = false;
+        book.box.classList.add('opened');
+      } else if (book.clicked ? spot.top > innerHeight : middle > 0.95) {
+        book.clicked = false;
+        book.box.classList.remove('opened', 'settled');
+      }
+    }
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(look); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  addEventListener('load', look);
+  look();
+}
