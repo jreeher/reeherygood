@@ -2,227 +2,147 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Books — Jordan Reeher</title>
-  <meta name="description" content="Children's picture books by Jordan Reeher — Rubisnail, Deano the Dino, The Coconut Cowboy, and The Fluff of a Thousand Pillows.">
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="njoy-favicon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Picture books by Jordan Reeher</title>
+  <meta name="description" content="Six picture books for ages 0 to 7, including Rubisnail, The Coconut Cowboy and The Magnificence. See a page from inside each one.">
   <link rel="canonical" href="https://reeherygood.com/books.html">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://reeherygood.com/books.html">
+  <meta property="og:title" content="Picture books by Jordan Reeher">
+  <meta property="og:description" content="Six picture books for ages 0 to 7, including Rubisnail, The Coconut Cowboy and The Magnificence. See a page from inside each one.">
+  <meta property="og:image" content="https://reeherygood.com/img/share-books.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@600;800&family=Libre+Franklin:wght@400;600&display=swap">
+  <link rel="stylesheet" href="pages.css">
 </head>
 <body>
-
-  <!-- ===== NAVIGATION ===== -->
-  <nav>
-    <a href="/" class="nav-logo" id="nav-logo">JR</a>
-    <div class="hamburger" id="hamburger">
-      <span></span><span></span><span></span>
-    </div>
-    <ul class="nav-links" id="nav-links">
-      <li><a href="/">Home</a></li>
-      <li><a href="books.html" class="active">Books</a></li>
-      <li><a href="projects.html">Projects</a></li>
-    </ul>
-  </nav>
-
-  <!-- ===== HERO ===== -->
-  <div class="page-hero books-hero">
-    <h1>The Bookshelf</h1>
+<header class="top"><div class="wrap">
+  <a class="name" href="/">Reehery Good Ideas</a>
+  <nav aria-label="Main"><a href="/">Home</a><a href="books.html" aria-current="page">Books</a><a href="projects.html">Projects</a></nav>
+</div></header>
+<main>
+<section class="intro">
+  <div class="wrap">
+    <h1>The books</h1>
+    <p>Six picture books for ages 0 to 7. Here is a page from inside each one, so you can see what you&rsquo;d be reading at bedtime.</p>
   </div>
-
-  <!-- ===== BOOKS GRID ===== -->
-  <div class="books-grid">
-
-    <!-- ── Book 1: Rubisnail ── -->
-    <div class="book-card fade-up">
-      <div class="book-cover-wrap">
-        <img
-          src="https://m.media-amazon.com/images/P/B0CSY7XQ33.01.LZZZZZZZ.jpg"
-          alt="Rubisnail book cover"
-          onerror="this.style.display='none'; document.getElementById('cover-rubisnail').style.display='flex';"
-        >
-        <div class="book-placeholder" id="cover-rubisnail"
-          style="background: linear-gradient(135deg, #d4b8f0 0%, #6B1FA8 100%); display:none;">
-          <span>RS</span>
-        </div>
-        <span class="book-badge">Ages 0&ndash;7</span>
-      </div>
-      <div class="book-body">
-        <div class="book-genre">Children's Picture Book</div>
-        <h2 class="book-title">Rubisnail</h2>
-        <p class="book-desc">
-          "What if they don't like me at all? What if they think I'm too boring or small?"
-          Rubisnail is nervous about making new friends and starts to wonder what she needs to
-          change to fit in. Spoiler: the answer is absolutely nothing.
-          A sweet story about self-acceptance and belonging.
-        </p>
-        <a href="https://www.amazon.com/Rubisnail-Jordan-Reeher/dp/B0CSY7XQ33"
-           class="btn btn-purple" target="_blank" rel="noopener noreferrer">
-          Buy on Amazon
-        </a>
-      </div>
+  <div class="row">
+    <ul class="row-list" tabindex="0" aria-label="All six books">
+      <li><a href="#magnificence"><span class="closed"><img src="img/cover-magnificence.webp" width="900" height="900" alt="Cover of The Magnificence"></span><span>The Magnificence</span></a></li>
+      <li><a href="#coconut"><span class="closed"><img src="img/cover-coconut.webp" width="900" height="900" alt="Cover of The Coconut Cowboy"></span><span>The Coconut Cowboy</span></a></li>
+      <li><a href="#rubisnail"><span class="closed"><img src="img/cover-rubisnail.webp" width="900" height="900" alt="Cover of Rubisnail"></span><span>Rubisnail</span></a></li>
+      <li><a href="#deano"><span class="closed"><img src="img/cover-deano.webp" width="900" height="900" alt="Cover of Deano the Dino"></span><span>Deano the Dino</span></a></li>
+      <li><a href="#theo"><span class="closed"><img src="img/cover-theo.webp" width="900" height="900" alt="Cover of Theo ROAR"></span><span>Theo ROAR</span></a></li>
+      <li><a href="#fluff"><span class="closed"><img src="img/cover-fluff.webp" width="900" height="900" alt="Cover of The Fluff of a Thousand Pillows"></span><span>The Fluff of a Thousand Pillows</span></a></li>
+    </ul>
+    <div class="wrap row-buttons" hidden>
+      <button type="button" data-step="-1" aria-label="Show earlier books">&larr;</button>
+      <button type="button" class="row-pause">Pause</button>
+      <button type="button" data-step="1" aria-label="Show more books">&rarr;</button>
     </div>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#ddb2b2" d="M0 6.0Q0 6.0 16 11.1Q32 16.2 48 15.2Q64 14.2 80 16.2Q96 18.1 112 20.4Q128 22.6 144 24.0Q160 25.3 176 26.6Q192 27.9 208 28.2Q224 28.5 240 28.0Q256 27.4 272 25.6Q288 23.9 304 25.9Q320 27.9 336 27.5Q352 27.1 368 26.6Q384 26.2 400 25.7Q416 25.3 432 24.8Q448 24.4 464 20.3Q480 16.3 496 16.0Q512 15.8 528 16.4Q544 17.0 560 18.0Q576 19.0 592 18.8Q608 18.7 624 17.3Q640 15.8 656 15.4Q672 14.9 688 13.3Q704 11.6 720 10.8Q736 10.0 752 8.9Q768 7.8 784 9.2Q800 10.6 816 15.5Q832 20.3 848 26.9Q864 33.4 880 36.8Q896 40.3 912 43.1Q928 46.0 944 45.2Q960 44.4 976 43.0Q992 41.6 1008 38.7Q1024 35.7 1040 35.1Q1056 34.5 1072 34.4Q1088 34.2 1104 34.0Q1120 33.9 1136 33.7Q1152 33.5 1168 32.5Q1184 31.4 1200 31.3Q1216 31.2 1232 27.8Q1248 24.3 1264 20.1Q1280 15.8 1296 15.6Q1312 15.4 1328 18.1Q1344 20.8 1360 22.3Q1376 23.7 1392 26.1Q1408 28.4 1424 33.3L1440 38.3V80H0Z"/></svg>
+</section>
 
-    <!-- ── Book 2: Deano the Dino ── -->
-    <div class="book-card fade-up">
-      <div class="book-cover-wrap">
-        <img
-          src="https://m.media-amazon.com/images/P/B0CXPT2NDZ.01.LZZZZZZZ.jpg"
-          alt="Deano the Dino book cover"
-          onerror="this.style.display='none'; document.getElementById('cover-deano').style.display='flex';"
-        >
-        <div class="book-placeholder" id="cover-deano"
-          style="background: linear-gradient(135deg, #a8e6cf 0%, #196B30 100%); display:none;">
-          <span>DD</span>
-        </div>
-        <span class="book-badge">Ages 0&ndash;7</span>
-      </div>
-      <div class="book-body">
-        <div class="book-genre">Children's Picture Book</div>
-        <h2 class="book-title">Deano the Dino</h2>
-        <p class="book-desc">
-          There's a shiny new toy, and Deano the Dino is determined to find every single
-          way to play with it. A roaringly fun adventure about curiosity, imagination,
-          and the pure joy of discovery. Perfect for little ones who never want to stop playing.
-        </p>
-        <a href="https://www.amazon.com/Deano-Dino-Jordan-Reeher/dp/B0CXPT2NDZ"
-           class="btn btn-green" target="_blank" rel="noopener noreferrer">
-          Buy on Amazon
-        </a>
-      </div>
+<section class="band book magnificence" id="magnificence">
+  <div class="wrap">
+    <img src="img/open-magnificence-2.webp" width="1800" height="964" alt="A spread from The Magnificence: Everly on a ladder, hanging glowing jars from the streetlights of a gray town" class="open">
+    <div class="text">
+      <span class="closed"><img src="img/cover-magnificence.webp" width="900" height="900" alt="Cover of The Magnificence"></span>
+      <h2>The Magnificence</h2>
+      <blockquote>In the land of Hue there lived the Specks, colorful creatures who were full of life and joy.</blockquote>
+      <p>In the middle of Hue is a splendid Magnificence, until one Speck decides to take a piece of it home.</p>
+      <p class="by">Written by Jordan Reeher, illustrated by Erin Reeher. 2026.</p>
+      <div class="links"><a class="button" href="https://www.amazon.com/dp/B0HM3PY1BV" target="_blank" rel="noopener noreferrer">Buy on Amazon</a></div>
     </div>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#d7f5ff" d="M0 31.3Q0 31.3 16 37.0Q32 42.8 48 44.9Q64 47.1 80 45.6Q96 44.1 112 42.7Q128 41.2 144 41.2Q160 41.2 176 41.8Q192 42.3 208 45.7Q224 49.1 240 49.5Q256 50.0 272 50.0Q288 50.0 304 49.5Q320 49.1 336 41.4Q352 33.8 368 26.4Q384 19.1 400 15.5Q416 11.9 432 11.2Q448 10.5 464 9.7Q480 8.9 496 10.4Q512 11.9 528 14.6Q544 17.3 560 19.0Q576 20.7 592 19.2Q608 17.7 624 16.3Q640 14.8 656 13.3Q672 11.9 688 10.4Q704 8.9 720 11.5Q736 14.1 752 18.2Q768 22.2 784 25.5Q800 28.8 816 31.4Q832 34.0 848 39.8Q864 45.7 880 45.7Q896 45.7 912 41.5Q928 37.4 944 33.4Q960 29.5 976 28.0Q992 26.5 1008 26.5Q1024 26.5 1040 26.5Q1056 26.5 1072 26.5Q1088 26.5 1104 26.5Q1120 26.5 1136 26.2Q1152 25.9 1168 22.4Q1184 18.9 1200 16.3Q1216 13.7 1232 11.6Q1248 9.6 1264 7.8Q1280 6.0 1296 8.4Q1312 10.8 1328 14.0Q1344 17.1 1360 20.4Q1376 23.7 1392 25.1Q1408 26.5 1424 31.7L1440 36.9V80H0Z"/></svg>
+</section>
 
-    <!-- ── Book 3: The Coconut Cowboy ── -->
-    <div class="book-card fade-up">
-      <div class="book-cover-wrap">
-        <img
-          src="https://m.media-amazon.com/images/P/B0DJ4LZHZL.01.LZZZZZZZ.jpg"
-          alt="The Coconut Cowboy book cover"
-          onerror="this.style.display='none'; document.getElementById('cover-cowboy').style.display='flex';"
-        >
-        <div class="book-placeholder" id="cover-cowboy"
-          style="background: linear-gradient(135deg, #ffe0b2 0%, #8B4513 100%); display:none;">
-          <span>CC</span>
-        </div>
-        <span class="book-badge">Ages 0&ndash;7</span>
-      </div>
-      <div class="book-body">
-        <div class="book-genre">Children's Picture Book</div>
-        <h2 class="book-title">The Coconut Cowboy</h2>
-        <p class="book-desc">
-          There's a new sheriff in the West &mdash; and he's a coconut.
-          When Hank goes up against the baddest almond around, he'll have to learn why
-          the baddies get so prickly in the first place.
-          A wild west adventure with a surprisingly soft heart.
-        </p>
-        <a href="https://www.amazon.com/Coconut-Cowboy-Jordan-Reeher/dp/B0DJ4LZHZL"
-           class="btn btn-yellow" target="_blank" rel="noopener noreferrer">
-          Buy on Amazon
-        </a>
-      </div>
+<section class="band book coconut" id="coconut">
+  <div class="wrap">
+    <img src="img/open-coconut.webp" width="1800" height="964" alt="A spread from The Coconut Cowboy: Hank the coconut and Almond Atty the almond step apart for a duel as a tumbleweed rolls between them" class="open" loading="lazy">
+    <div class="text">
+      <span class="closed"><img src="img/cover-coconut.webp" width="900" height="900" alt="Cover of The Coconut Cowboy" loading="lazy"></span>
+      <h2>The Coconut Cowboy</h2>
+      <blockquote>Hank was a hustler, a rustler for the law. He was the toughest tootin&rsquo; cowboy that you ever tootin&rsquo; saw.</blockquote>
+      <p>When Hank faces the baddest almond in the West, he learns a thing or two about how the baddies end up so prickly in the first place.</p>
+      <p class="by">Written and illustrated by Jordan Reeher. 2024.</p>
+      <div class="links"><a class="button" href="https://www.amazon.com/Coconut-Cowboy-Jordan-Reeher/dp/B0DJ4LZHZL" target="_blank" rel="noopener noreferrer">Buy on Amazon</a></div>
     </div>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#6daba8" d="M0 32.6Q0 32.6 16 39.7Q32 46.7 48 47.8Q64 48.9 80 48.9Q96 48.9 112 47.1Q128 45.3 144 45.3Q160 45.3 176 45.7Q192 46.1 208 50.5Q224 54.9 240 55.5Q256 56.0 272 56.0Q288 56.0 304 55.2Q320 54.4 336 44.3Q352 34.3 368 25.8Q384 17.3 400 13.4Q416 9.6 432 9.6Q448 9.6 464 9.6Q480 9.6 496 11.4Q512 13.1 528 16.4Q544 19.7 560 21.8Q576 23.9 592 22.1Q608 20.3 624 18.5Q640 16.7 656 14.9Q672 13.1 688 11.4Q704 9.6 720 12.9Q736 16.2 752 21.0Q768 25.8 784 29.8Q800 33.7 816 37.0Q832 40.3 848 47.3Q864 54.4 880 54.2Q896 54.1 912 49.1Q928 44.2 944 39.5Q960 34.8 976 32.9Q992 31.0 1008 31.0Q1024 31.0 1040 31.0Q1056 31.0 1072 31.0Q1088 31.0 1104 31.0Q1120 31.0 1136 29.5Q1152 28.1 1168 24.4Q1184 20.7 1200 18.3Q1216 15.8 1232 13.1Q1248 10.3 1264 8.2Q1280 6.0 1296 6.0Q1312 6.0 1328 10.4Q1344 14.8 1360 21.9Q1376 29.1 1392 30.3Q1408 31.5 1424 37.7L1440 43.9V80H0Z"/></svg>
+</section>
 
-    <!-- ── Book 4: The Fluff of a Thousand Pillows ── -->
-    <div class="book-card fade-up">
-      <div class="book-cover-wrap">
-        <img
-          src="https://m.media-amazon.com/images/P/B0F1DJP9XT.01.LZZZZZZZ.jpg"
-          alt="The Fluff of a Thousand Pillows book cover"
-          onerror="this.style.display='none'; document.getElementById('cover-fluff').style.display='flex';"
-        >
-        <div class="book-placeholder" id="cover-fluff"
-          style="background: linear-gradient(135deg, #ffd6e0 0%, #9B5DE5 100%); display:flex;">
-          <span>FP</span>
-        </div>
-        <span class="book-badge">Ages 0&ndash;7</span>
-      </div>
-      <div class="book-body">
-        <div class="book-genre">Children's Picture Book</div>
-        <h2 class="book-title">The Fluff of a Thousand Pillows</h2>
-        <p class="book-desc">
-          &ldquo;I love you with the fluff of a thousand pillows, and the whisper of the wind in the breeze.
-          I love you with the flowers of all the May tulips, and every color in the October trees.&rdquo;
-          A story of the extravagant, ridiculous, all-encompassing love a parent feels for their children.
-        </p>
-        <a href="https://www.amazon.com/Fluff-Thousand-Pillows-Jordan-Reeher/dp/B0F1DJP9XT"
-           class="btn btn-coral" target="_blank" rel="noopener noreferrer">
-          Buy on Amazon
-        </a>
-      </div>
+<section class="band book rubisnail" id="rubisnail">
+  <div class="wrap">
+    <img src="img/open-rubisnail.webp" width="1800" height="964" alt="A spread from Rubisnail: the snail, now with a black and white spotted shell, looks up at an elephant" class="open" loading="lazy">
+    <div class="text">
+      <span class="closed"><img src="img/cover-rubisnail.webp" width="900" height="900" alt="Cover of Rubisnail" loading="lazy"></span>
+      <h2>Rubisnail</h2>
+      <blockquote>&ldquo;What if they don&rsquo;t like me at all?&rdquo; asked Rubisnail. &ldquo;What if they think I&rsquo;m too boring or small?&rdquo;</blockquote>
+      <p>It can be hard to make new friends. Rubisnail finds out all the things she needs to change before she finally fits in.</p>
+      <p class="by">Written by Jordan and Erin Reeher, illustrated by Jordan Reeher. 2019.</p>
+      <div class="links"><a class="button" href="https://www.amazon.com/Rubisnail-Jordan-Reeher/dp/B0CSY7XQ33" target="_blank" rel="noopener noreferrer">Buy on Amazon</a></div>
     </div>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#f6bd2c" d="M0 6.0Q0 6.0 16 11.1Q32 16.2 48 15.2Q64 14.2 80 16.2Q96 18.1 112 20.4Q128 22.6 144 24.0Q160 25.3 176 26.6Q192 27.9 208 28.2Q224 28.5 240 28.0Q256 27.4 272 25.6Q288 23.9 304 25.9Q320 27.9 336 27.5Q352 27.1 368 26.6Q384 26.2 400 25.7Q416 25.3 432 24.8Q448 24.4 464 20.3Q480 16.3 496 16.0Q512 15.8 528 16.4Q544 17.0 560 18.0Q576 19.0 592 18.8Q608 18.7 624 17.3Q640 15.8 656 15.4Q672 14.9 688 13.3Q704 11.6 720 10.8Q736 10.0 752 8.9Q768 7.8 784 9.2Q800 10.6 816 15.5Q832 20.3 848 26.9Q864 33.4 880 36.8Q896 40.3 912 43.1Q928 46.0 944 45.2Q960 44.4 976 43.0Q992 41.6 1008 38.7Q1024 35.7 1040 35.1Q1056 34.5 1072 34.4Q1088 34.2 1104 34.0Q1120 33.9 1136 33.7Q1152 33.5 1168 32.5Q1184 31.4 1200 31.3Q1216 31.2 1232 27.8Q1248 24.3 1264 20.1Q1280 15.8 1296 15.6Q1312 15.4 1328 18.1Q1344 20.8 1360 22.3Q1376 23.7 1392 26.1Q1408 28.4 1424 33.3L1440 38.3V80H0Z"/></svg>
+</section>
 
-    <!-- ── Book 5: Theo ROAR ── -->
-    <div class="book-card fade-up">
-      <div class="book-cover-wrap">
-        <img
-          src="https://m.media-amazon.com/images/P/B0FY618DHN.01.LZZZZZZZ.jpg"
-          alt="Theo ROAR book cover"
-          onerror="this.style.display='none'; document.getElementById('cover-theo').style.display='flex';"
-        >
-        <div class="book-placeholder" id="cover-theo"
-          style="background: linear-gradient(135deg, #ffd6a5 0%, #d4501a 100%); display:none;">
-          <span>TR</span>
-        </div>
-        <span class="book-badge">Ages 0&ndash;7</span>
-      </div>
-      <div class="book-body">
-        <div class="book-genre">Children's Picture Book</div>
-        <h2 class="book-title">Theo ROAR</h2>
-        <p class="book-desc">
-          When Theo was born, he was the pride of his pride &mdash; told from day one he had
-          greatness inside. But Theo never felt he could swagger or boast, for he was born
-          just a little bit smaller than most. With the help of a few friends, he learns that
-          sometimes being strong means more than just scaring others away.
-        </p>
-        <a href="https://www.amazon.com/Theo-ROAR-Jordan-Reeher/dp/B0FY618DHN"
-           class="btn btn-blue" target="_blank" rel="noopener noreferrer">
-          Buy on Amazon
-        </a>
-      </div>
+<section class="band book deano" id="deano">
+  <div class="wrap">
+    <img src="img/open-deano.webp" width="1800" height="964" alt="A spread from Deano the Dino: a yellow dinosaur fires a spotted egg from a slingshot at a bird in a palm tree" class="open" loading="lazy">
+    <div class="text">
+      <span class="closed"><img src="img/cover-deano.webp" width="900" height="900" alt="Cover of Deano the Dino" loading="lazy"></span>
+      <h2>Deano the Dino</h2>
+      <blockquote>&ldquo;Well, if no one will tell me what this is for, I&rsquo;ll just find out myself!&rdquo; and he went out the door.</blockquote>
+      <p>A strange thing shows up at home, and Deano has to work out how to play with it. He tries a slingshot. Grown-ups will spot the problem early.</p>
+      <p class="by">Written and illustrated by Jordan Reeher. 2024.</p>
+      <div class="links"><a class="button" href="https://www.amazon.com/Deano-Dino-Jordan-Reeher/dp/B0CXPT2NDZ" target="_blank" rel="noopener noreferrer">Buy on Amazon</a></div>
     </div>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#c9d9d6" d="M0 18.0Q0 18.0 16 16.9Q32 15.8 48 15.0Q64 14.3 80 12.9Q96 11.6 112 10.5Q128 9.3 144 8.0Q160 6.6 176 6.9Q192 7.1 208 8.7Q224 10.3 240 15.8Q256 21.3 272 28.2Q288 35.1 304 37.6Q320 40.0 336 37.1Q352 34.1 368 30.0Q384 26.0 400 19.5Q416 13.0 432 9.8Q448 6.5 464 6.3Q480 6.0 496 7.7Q512 9.3 528 9.3Q544 9.3 560 11.4Q576 13.5 592 14.0Q608 14.4 624 16.2Q640 18.1 656 17.0Q672 15.9 688 15.2Q704 14.4 720 14.7Q736 14.9 752 16.2Q768 17.6 784 17.3Q800 17.1 816 15.7Q832 14.3 848 13.5Q864 12.7 880 11.0Q896 9.3 912 8.7Q928 8.1 944 8.3Q960 8.5 976 8.9Q992 9.2 1008 13.7Q1024 18.1 1040 24.8Q1056 31.4 1072 35.4Q1088 39.3 1104 39.2Q1120 39.1 1136 34.1Q1152 29.2 1168 22.5Q1184 15.8 1200 11.8Q1216 7.8 1232 6.9Q1248 6.0 1264 7.4Q1280 8.8 1296 9.1Q1312 9.3 1328 11.3Q1344 13.3 1360 13.8Q1376 14.3 1392 15.9Q1408 17.6 1424 17.2L1440 16.8V80H0Z"/></svg>
+</section>
 
-    <!-- ── Book 6: The Magnificence ── -->
-    <div class="book-card fade-up">
-      <div class="book-cover-wrap">
-        <img
-          src="https://m.media-amazon.com/images/P/B0HM3PY1BV.01.LZZZZZZZ.jpg"
-          alt="The Magnificence book cover"
-          onerror="this.style.display='none'; document.getElementById('cover-magnificence').style.display='flex';"
-        >
-        <div class="book-placeholder" id="cover-magnificence"
-          style="background: linear-gradient(135deg, #ffd6e8 0%, #FF9F43 100%); display:none;">
-          <span>TM</span>
-        </div>
-        <span class="book-badge">Ages 0&ndash;7</span>
-      </div>
-      <div class="book-body">
-        <div class="book-genre">Children's Picture Book</div>
-        <h2 class="book-title">The Magnificence</h2>
-        <p class="book-desc">
-          In the land of Hue there lived the Specks, colorful creatures who were full of life
-          and joy. For in the middle of Hue there was a splendid Magnificence &mdash; until one
-          day, when a Speck decides to take a piece of Magnificence for themselves.
-        </p>
-        <a href="https://www.amazon.com/dp/B0HM3PY1BV"
-           class="btn" style="background:#FF9F43; color:#fff;" target="_blank" rel="noopener noreferrer">
-          Buy on Amazon
-        </a>
-      </div>
+<section class="band book theo" id="theo">
+  <div class="wrap">
+    <img src="img/open-theo.webp" width="1800" height="964" alt="A spread from Theo ROAR: a small lion looks up at the mouse sitting on his head" class="open" loading="lazy">
+    <div class="text">
+      <span class="closed"><img src="img/cover-theo.webp" width="900" height="900" alt="Cover of Theo ROAR" loading="lazy"></span>
+      <h2>Theo ROAR</h2>
+      <blockquote>Theo never felt he could swagger or boast, for he was born just a little bit smaller than most.</blockquote>
+      <p>Theo learns a roar that makes sure nobody teases him again. Then a mouse gives him better advice.</p>
+      <p class="by">Written by Jordan Reeher. 2025.</p>
+      <div class="links"><a class="button" href="https://www.amazon.com/Theo-ROAR-Jordan-Reeher/dp/B0FY618DHN" target="_blank" rel="noopener noreferrer">Buy on Amazon</a></div>
     </div>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#1d3a66" d="M0 31.3Q0 31.3 16 37.0Q32 42.8 48 44.9Q64 47.1 80 45.6Q96 44.1 112 42.7Q128 41.2 144 41.2Q160 41.2 176 41.8Q192 42.3 208 45.7Q224 49.1 240 49.5Q256 50.0 272 50.0Q288 50.0 304 49.5Q320 49.1 336 41.4Q352 33.8 368 26.4Q384 19.1 400 15.5Q416 11.9 432 11.2Q448 10.5 464 9.7Q480 8.9 496 10.4Q512 11.9 528 14.6Q544 17.3 560 19.0Q576 20.7 592 19.2Q608 17.7 624 16.3Q640 14.8 656 13.3Q672 11.9 688 10.4Q704 8.9 720 11.5Q736 14.1 752 18.2Q768 22.2 784 25.5Q800 28.8 816 31.4Q832 34.0 848 39.8Q864 45.7 880 45.7Q896 45.7 912 41.5Q928 37.4 944 33.4Q960 29.5 976 28.0Q992 26.5 1008 26.5Q1024 26.5 1040 26.5Q1056 26.5 1072 26.5Q1088 26.5 1104 26.5Q1120 26.5 1136 26.2Q1152 25.9 1168 22.4Q1184 18.9 1200 16.3Q1216 13.7 1232 11.6Q1248 9.6 1264 7.8Q1280 6.0 1296 8.4Q1312 10.8 1328 14.0Q1344 17.1 1360 20.4Q1376 23.7 1392 25.1Q1408 26.5 1424 31.7L1440 36.9V80H0Z"/></svg>
+</section>
 
-  </div><!-- /books-grid -->
-
-  <!-- ===== FOOTER ===== -->
-  <footer>
-    <div class="footer-logo">Jordan Reeher</div>
-    <p>Made with creativity, chaos, and questionable amounts of coffee.</p>
-    <p style="margin-top: 0.6rem;">
-      <a href="/">Home</a> &nbsp;&middot;&nbsp;
-      <a href="projects.html">Projects</a>
-    </p>
-    <p style="margin-top: 0.6rem;">Contact: <a href="mailto:jreeher@outlook.com">jreeher@outlook.com</a></p>
-    <p style="margin-top: 0.8rem; font-size: 0.8rem;">&copy; 2025 Jordan Reeher</p>
-  </footer>
-
-  <script src="script.js"></script>
+<section class="band book fluff" id="fluff">
+  <div class="wrap">
+    <img src="img/open-fluff.webp" width="1800" height="964" alt="A spread from The Fluff of a Thousand Pillows: a full moon over a mountain lake" class="open" loading="lazy">
+    <div class="text">
+      <span class="closed"><img src="img/cover-fluff.webp" width="900" height="900" alt="Cover of The Fluff of a Thousand Pillows" loading="lazy"></span>
+      <h2>The Fluff of a Thousand Pillows</h2>
+      <blockquote>I love you with the fluff of a thousand pillows, and the whisper of the wind in the breeze.</blockquote>
+      <p>A story of the extravagant, ridiculous, all-encompassing love a parent feels for their children.</p>
+      <p class="by">Written by Jordan Reeher. 2025.</p>
+      <div class="links"><a class="button" href="https://www.amazon.com/Fluff-Thousand-Pillows-Jordan-Reeher/dp/B0F1DJP9XT" target="_blank" rel="noopener noreferrer">Buy on Amazon</a></div>
+    </div>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#fff8d1" d="M0 32.6Q0 32.6 16 39.7Q32 46.7 48 47.8Q64 48.9 80 48.9Q96 48.9 112 47.1Q128 45.3 144 45.3Q160 45.3 176 45.7Q192 46.1 208 50.5Q224 54.9 240 55.5Q256 56.0 272 56.0Q288 56.0 304 55.2Q320 54.4 336 44.3Q352 34.3 368 25.8Q384 17.3 400 13.4Q416 9.6 432 9.6Q448 9.6 464 9.6Q480 9.6 496 11.4Q512 13.1 528 16.4Q544 19.7 560 21.8Q576 23.9 592 22.1Q608 20.3 624 18.5Q640 16.7 656 14.9Q672 13.1 688 11.4Q704 9.6 720 12.9Q736 16.2 752 21.0Q768 25.8 784 29.8Q800 33.7 816 37.0Q832 40.3 848 47.3Q864 54.4 880 54.2Q896 54.1 912 49.1Q928 44.2 944 39.5Q960 34.8 976 32.9Q992 31.0 1008 31.0Q1024 31.0 1040 31.0Q1056 31.0 1072 31.0Q1088 31.0 1104 31.0Q1120 31.0 1136 29.5Q1152 28.1 1168 24.4Q1184 20.7 1200 18.3Q1216 15.8 1232 13.1Q1248 10.3 1264 8.2Q1280 6.0 1296 6.0Q1312 6.0 1328 10.4Q1344 14.8 1360 21.9Q1376 29.1 1392 30.3Q1408 31.5 1424 37.7L1440 43.9V80H0Z"/></svg>
+</section>
+</main>
+<footer><div class="wrap">
+  <div><a class="mail" href="mailto:jreeher@outlook.com">jreeher@outlook.com</a>
+  <small>&copy; 2026 Jordan Reeher</small></div>
+  <div class="links"><a href="/">Home</a><a href="books.html">Books</a><a href="projects.html">Projects</a><a href="https://www.goodreads.com/author/show/47749231.Jordan_Reeher" target="_blank" rel="noopener noreferrer">Goodreads</a></div>
+</div></footer>
+<a class="crawl" href="secret-projects.html" aria-label="Follow the snail"><img src="img/snail-0.webp" width="284" height="216" alt=""><img src="img/snail-1.webp" width="284" height="216" alt="" hidden><img src="img/snail-2.webp" width="284" height="216" alt="" hidden><img src="img/snail-3.webp" width="284" height="216" alt="" hidden><img src="img/snail-4.webp" width="284" height="216" alt="" hidden><img src="img/snail-5.webp" width="284" height="216" alt="" hidden></a>
+<script src="books.js"></script>
 </body>
 </html>
