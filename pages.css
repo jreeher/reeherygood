@@ -1,0 +1,149 @@
+/* Books and Projects pages. Colours are sampled from the picture books and the apps. */
+:root {
+  color-scheme: light;
+  --sky-1: #a3d7d5;
+  --sky-3: #6dabA8;
+  --sand: #fff8d1;
+  --shell: #b5441a;
+  --night: #12302f;
+  --title: 'Besley', 'Rockwell', 'Georgia', serif;
+  --body: 'Libre Franklin', 'Helvetica Neue', Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--sand);
+  color: var(--night);
+  font: 400 1.0625rem/1.6 var(--body);
+  overflow-x: clip;
+}
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+h1, h2, h3 { font-family: var(--title); font-weight: 800; line-height: 1.08; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.4vw, 3.25rem); }
+h3 { font-size: 1.375rem; }
+p { margin: 0; max-width: 62ch; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 2px; }
+a:hover { text-decoration-thickness: 4px; }
+:focus-visible { outline: 3px solid var(--night); outline-offset: 4px; }
+
+.wrap { width: min(1240px, 100% - 2 * max(5vw, 18px)); margin-inline: auto; }
+.links { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; font-weight: 600; }
+.links a { padding-block: .55rem; }
+.button {
+  display: inline-block;
+  background: var(--shell);
+  color: var(--sand);
+  padding: .7rem 1.25rem !important;
+  border-radius: 3px;
+  text-decoration: none;
+}
+.button:hover { background: #953511; }
+
+/* ---- Top of every page ---- */
+.top { background: var(--sky-1); }
+.top .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 2rem; padding-block: .9rem; }
+.top a { display: inline-block; white-space: nowrap; padding-block: .6rem; font-weight: 600; text-decoration: none; }
+.top a:hover, .top a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; }
+.top nav { display: flex; gap: clamp(1rem, 3vw, 2.25rem); }
+.name { font-family: var(--title); font-size: 1.125rem; }
+
+/* ---- Landscape bands. .edge is a ground line traced from the books. ---- */
+.band { position: relative; padding-block: clamp(3rem, 6vw, 5.5rem) clamp(5.5rem, 9vw, 9rem); }
+.edge { position: absolute; left: 0; bottom: -1px; width: 100%; height: clamp(34px, 5.6vw, 80px); }
+.fluff :focus-visible { outline-color: var(--sand); }
+
+/* ---- Footer ---- */
+footer { background: var(--sand); padding: clamp(1.5rem, 4vw, 3rem) 0 7.5rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.25rem 3rem; }
+.mail { font: 800 clamp(1.375rem, 3.2vw, 2.25rem)/1.2 var(--title); overflow-wrap: anywhere; }
+footer small { display: block; font-size: .9375rem; margin-top: .75rem; }
+
+/* ---- Rubisnail walks the bottom of the window as you scroll ---- */
+.crawl { position: fixed; left: 0; bottom: 0; z-index: 5; width: clamp(92px, 9.5vw, 142px); will-change: transform; }
+.crawl img { width: 100%; }
+.crawl img[hidden] { display: none; }
+
+/* ---- Books page ---- */
+.intro { background: var(--sky-1); position: relative; padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(5rem, 9vw, 8.5rem); }
+.intro h1 { font-size: clamp(2.75rem, 8vw, 6.25rem); letter-spacing: -.02em; line-height: 1; }
+.intro p { margin-top: 1.25rem; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); max-width: 46ch; }
+.book .wrap { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 3.5vw, 3.25rem); align-items: center; }
+.book .open { width: 100%; }
+/* covers drawn as closed books: page edges to the right and below, a hinge by the spine */
+.closed { display: block; position: relative; width: 42%; margin-bottom: 1.6rem; border-radius: 2px 4px 4px 2px; box-shadow: 1px 1px 0 #f4efe2, 2px 2px 0 #cfc6b2, 3px 3px 0 #f4efe2, 4px 4px 0 #cfc6b2, 5px 5px 0 rgb(18 48 47 / .6), 10px 14px 18px -8px rgb(18 48 47 / .6); }
+.closed img { width: 100%; border-radius: inherit; }
+.closed::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgb(255 255 255 / .28) 0, rgb(255 255 255 / .05) 1.6%, rgb(0 0 0 / .3) 3.4%, rgb(255 255 255 / .18) 5%, transparent 8%); }
+.book blockquote { margin: .9rem 0 0; font: 600 1.125rem/1.5 var(--title); }
+.book p { margin-top: .8rem; }
+.book .by { font-size: .9375rem; }
+.book .links { margin-top: .8rem; align-items: center; }
+
+.magnificence { background: #ddb2b2; }
+.coconut { background: #d7f5ff; }
+.rubisnail { background: var(--sky-3); }
+.deano { background: #f6bd2c; }
+.theo { background: #c9d9d6; }
+.fluff { background: #1d3a66; color: var(--sand); }
+
+/* ---- Side-scrolling row of all the books ---- */
+.row { margin-top: clamp(1.75rem, 3.5vw, 3rem); }
+.row-list { --side: max(5vw, 18px, calc((100% - 1240px) / 2)); list-style: none; margin: 0; padding: 6px var(--side) 26px; display: flex; gap: clamp(1.25rem, 2.4vw, 2.25rem); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--side); scrollbar-color: var(--night) transparent; scrollbar-width: thin; }
+.row-list.loops { scroll-snap-type: none; scrollbar-width: none; }
+.row-list.loops::-webkit-scrollbar { display: none; }
+.row-list li { flex: none; width: clamp(150px, 20vw, 260px); scroll-snap-align: start; }
+.row-list a { display: block; font: 800 1.0625rem/1.25 var(--title); text-decoration: none; }
+.row-list a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+.row .closed { width: 100%; margin-bottom: 1.15rem; }
+.row-buttons { display: flex; gap: .75rem; margin-top: .75rem; }
+.row-buttons[hidden] { display: none; }
+.row-buttons button { width: 46px; height: 46px; border: 2px solid var(--night); border-radius: 50%; background: none; color: var(--night); font: 600 1.25rem/1 var(--body); cursor: pointer; }
+.row-buttons .row-pause { width: auto; min-width: 92px; border-radius: 23px; font-size: 1rem; }
+.row-buttons button:hover { background: var(--night); color: var(--sand); }
+
+/* ---- Projects page: the same bands, with straight edges ---- */
+.intro.flat { padding-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+.plain .band { padding-block: clamp(3rem, 6vw, 5.5rem); }
+.plain footer { padding-bottom: clamp(1.5rem, 4vw, 3rem); }
+.project .wrap { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 3.5vw, 3.25rem); align-items: center; }
+.project p { margin-top: .8rem; }
+.project .line { margin-top: .9rem; font: 600 1.125rem/1.5 var(--title); }
+.project .by { font-size: .9375rem; }
+.project .links { margin-top: 1rem; align-items: center; }
+.screen { width: 100%; border-radius: 6px; box-shadow: 0 1px 0 rgb(18 48 47 / .3), 0 22px 36px -22px rgb(0 0 0 / .65); }
+/* phones stand on the bottom edge of their band */
+.plain .band.app { padding-bottom: 0; }
+.app .wrap { align-items: end; }
+.app .text { align-self: center; padding-bottom: clamp(3rem, 6vw, 5.5rem); }
+.phone { max-width: 400px; height: 590px; margin-inline: auto; overflow: hidden; border: 11px solid #0a0f10; border-bottom: 0; border-radius: 50px 50px 0 0; background: #0a0f10; box-shadow: 0 0 0 1px rgb(255 255 255 / .22), 0 0 44px -6px rgb(0 0 0 / .45); }
+.phone img { width: 100%; border-radius: 38px 38px 0 0; }
+.dark { color: var(--sand); }
+.dark :focus-visible { outline-color: var(--sand); }
+.dark .button { background: var(--sand); color: var(--night); }
+.dark .button:hover { background: #fff; }
+.project.screen-tax { background: #0b6a61; }
+.project.simmer-down { background: #f3d3bf; }
+.project.american-dream { background: #232c45; }
+.project.glitter-fight { background: #c9dcf2; }
+
+@media (max-width: 860px) {
+  .book .wrap { grid-template-columns: minmax(0, 1fr); }
+  .book .open { width: calc(100% + 24px); max-width: none; margin-left: -12px; }
+  .book .text { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 1.35rem; }
+  .book .closed { width: 100%; grid-row: span 9; align-self: start; margin: .3rem 0 0; }
+}
+@media (max-width: 860px) {
+  .project .wrap { grid-template-columns: minmax(0, 1fr); }
+  .app .show { order: 2; }
+  .app .text { padding-bottom: 0; }
+  .phone { height: 440px; }
+}
+@media (max-width: 480px) {
+  .name { font-size: 1rem; }
+  .book .text { grid-template-columns: 84px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

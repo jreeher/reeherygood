@@ -2,177 +2,91 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Projects — Jordan Reeher</title>
-  <meta name="description" content="Projects by Jordan Reeher. Play The American Dream — a browser game about money, choices, and chasing the good life.">
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="njoy-favicon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apps and games by Jordan Reeher</title>
+  <meta name="description" content="Screen Tax, Simmer Down, The American Dream and Glitter Fight, all designed and built by Jordan Reeher.">
   <link rel="canonical" href="https://reeherygood.com/projects.html">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://reeherygood.com/projects.html">
+  <meta property="og:title" content="Apps and games by Jordan Reeher">
+  <meta property="og:description" content="Screen Tax, Simmer Down, The American Dream and Glitter Fight, all designed and built by Jordan Reeher.">
+  <meta property="og:image" content="https://reeherygood.com/img/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@600;800&family=Libre+Franklin:wght@400;600&display=swap">
+  <link rel="stylesheet" href="pages.css">
 </head>
-<body>
-
-  <!-- ===== NAVIGATION ===== -->
-  <nav>
-    <a href="/" class="nav-logo" id="nav-logo">JR</a>
-    <div class="hamburger" id="hamburger">
-      <span></span><span></span><span></span>
-    </div>
-    <ul class="nav-links" id="nav-links">
-      <li><a href="/">Home</a></li>
-      <li><a href="books.html">Books</a></li>
-      <li><a href="projects.html" class="active">Projects</a></li>
-    </ul>
-  </nav>
-
-  <!-- ===== HERO ===== -->
-  <div class="page-hero projects-hero">
-    <h1>The Projects</h1>
-    <p>Games, experiments, and other things that exist because they had to.</p>
+<body class="plain">
+<header class="top"><div class="wrap">
+  <a class="name" href="/">Reehery Good Ideas</a>
+  <nav aria-label="Main"><a href="/">Home</a><a href="books.html">Books</a><a href="projects.html" aria-current="page">Projects</a></nav>
+</div></header>
+<main>
+<section class="intro flat">
+  <div class="wrap">
+    <h1>The projects</h1>
+    <p>Two apps and two games, designed and built by Jordan Reeher.</p>
   </div>
+</section>
 
-  <!-- ===== PROJECTS GRID ===== -->
-  <div class="projects-grid">
-
-    <!-- ── Screen Tax ── -->
-    <div class="game-card fade-up">
-      <div class="game-preview screen-tax">
-        <img src="screentax-icon.png" alt="Screen Tax icon">
-      </div>
-      <div class="game-body">
-        <div class="game-tags">
-          <span class="tag">Android App</span>
-          <span class="tag">Productivity</span>
-          <span class="tag">Free</span>
-        </div>
-        <h2 class="game-title">Screen Tax</h2>
-        <p class="game-desc">
-          Screen Tax is a self-imposed accountability tool that charges you based on how much time
-          you spend on your phone's most distracting apps. You set the rules &mdash; choose which apps
-          to track, how many free minutes you get each day, and your hourly rate &mdash; so the
-          &ldquo;tax&rdquo; is entirely in your control. You're billed once a month, and your
-          monthly charge is capped at $25.
-          <br><br>
-          <em>Screen time was never free &mdash; but now it actually hurts.</em>
-          <br><br>
-          Screen Tax is in closed testing on Google Play. To join, email
-          <a href="mailto:admin@screen-tax.com">admin@screen-tax.com</a> to be added as a tester.
-        </p>
-        <a href="https://play.google.com/store/apps/details?id=com.screentax"
-           class="btn btn-yellow" target="_blank" rel="noopener noreferrer">
-          Get it on Google Play
-        </a>
-        <a href="https://screen-tax.com/" class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
-          Learn More
-        </a>
-      </div>
+<section class="band project screen-tax app dark" id="screen-tax">
+  <div class="wrap">
+    <div class="show"><div class="phone"><img src="img/screen-tax.webp" width="900" height="1550" alt="The Screen Tax home screen: a ring of days with $0.15 charged so far in December, and today&rsquo;s tracked apps"></div></div>
+    <div class="text">
+      <h2>Screen Tax</h2>
+      <p class="line">Screen time was never free. Now it actually hurts.</p>
+      <p>Pick the apps that eat your day, how many minutes of each are free, and an hourly rate for the rest. Screen Tax keeps the tab and charges your card once a month, never more than $25.</p>
+      <p class="by">In open testing on Google Play. Android 8 or newer, 18 and over, United States only.</p>
+      <div class="links"><a class="button" href="https://play.google.com/store/apps/details?id=com.screentax" target="_blank" rel="noopener noreferrer">Get it on Google Play</a><a href="https://screen-tax.com/" target="_blank" rel="noopener noreferrer">How the billing works</a></div>
     </div>
-
-    <!-- ── Simmer Down ── -->
-    <div class="game-card fade-up">
-      <div class="game-preview simmer-down">
-        <img src="simmerdown-icon.png" alt="Simmer Down app icon" class="simmer-down-icon">
-      </div>
-      <div class="game-body">
-        <div class="game-tags">
-          <span class="tag">Mobile App</span>
-          <span class="tag">Recipe Organizer</span>
-          <span class="tag">Free</span>
-        </div>
-        <h2 class="game-title">Simmer Down</h2>
-        <p class="game-desc">
-          A recipe app built for real home cooks. Save recipes from anywhere,
-          (including your grandma's notecard) and automatically generate meal plans
-          for the week. No subscriptions, no ads &mdash; just your recipes, ready when you are.
-        </p>
-        <a href="https://drive.google.com/drive/folders/1e-fAlLLifFYRHX3qwPmmDHUB9fIisU9U?usp=sharing"
-           class="btn" style="background:#C4654A; color:#fff;" target="_blank" rel="noopener noreferrer">
-          Download Android App
-        </a>
-        <a href="https://simmer-down-xi.vercel.app/"
-           class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
-          Open Web Version
-        </a>
-      </div>
-    </div>
-
-    <!-- ── Glitter Fight ── -->
-    <div class="game-card fade-up">
-      <div class="game-preview tickle-fight">
-        <img src="glitter-fight-banner.png" alt="Glitter Fight banner">
-      </div>
-      <div class="game-body">
-        <div class="game-tags">
-          <span class="tag">Browser Game</span>
-          <span class="tag">Free to Play</span>
-          <span class="tag">Memory</span>
-        </div>
-        <h2 class="game-title">Glitter Fight!</h2>
-        <p class="game-desc">
-          A cooperative memory matching game for 1–4 players. Flip tiles two at a time
-          to find matching pairs — each match unleashes a powerful ability like Rainbow Tornados,
-          Freeze Wands, and Walls of Fluff. But Smashy rolls dice every turn and keeps
-          marching toward the Cloud Kingdom.
-          <br><br>
-          <em>Reduce his HP to zero before he breaks through the gates!</em>
-        </p>
-        <a href="https://jreeher.github.io/glitter-fight"
-           class="btn btn-purple" target="_blank" rel="noopener noreferrer">
-          Play Now
-        </a>
-        <a href="https://jreeher.github.io/glitter-fight/rules"
-           class="btn btn-ghost" target="_blank" rel="noopener noreferrer">
-          Rulebook
-        </a>
-      </div>
-    </div>
-
-    <!-- ── The American Dream ── -->
-    <div class="game-card fade-up">
-      <div class="game-preview american-dream">
-        <img src="american-dream-preview.png" alt="The American Dream game screenshot">
-      </div>
-      <div class="game-body">
-        <div class="game-tags">
-          <span class="tag">Browser Game</span>
-          <span class="tag">Free to Play</span>
-          <span class="tag">Strategy</span>
-        </div>
-        <h2 class="game-title">The American Dream</h2>
-        <p class="game-desc">
-          Choose your starting class &mdash; Born Into Poverty, Middle Class, or Trust Fund Baby &mdash;
-          and try to survive 12 months of rent, groceries, medical bills, and bad luck.
-          Balance your money, health, and stress as random life events throw curveballs at you.
-          Can you afford the car? The house? The yacht?
-          <br><br>
-          <em>One bad month can send you back to zero.</em>
-        </p>
-        <a href="https://jreeher.github.io/american-dream/"
-           class="btn btn-blue" target="_blank" rel="noopener noreferrer">
-          Play Now
-        </a>
-      </div>
-    </div>
-
-    <!-- ── Coming Soon ── -->
-    <div class="coming-soon-card fade-up">
-      <h3>More Coming...</h3>
-      <p>Something else is being cooked up in the creative lab. Maybe a sequel. Maybe something completely different. Check back later.</p>
-    </div>
-
   </div>
+</section>
 
-  <!-- ===== FOOTER ===== -->
-  <footer>
-    <div class="footer-logo">Jordan Reeher</div>
-    <p>Made with creativity, chaos, and questionable amounts of coffee.</p>
-    <p style="margin-top: 0.6rem;">
-      <a href="/">Home</a> &nbsp;&middot;&nbsp;
-      <a href="books.html">Books</a>
-    </p>
-    <p style="margin-top: 0.6rem;">Contact: <a href="mailto:jreeher@outlook.com">jreeher@outlook.com</a></p>
-    <p style="margin-top: 0.8rem; font-size: 0.8rem;">&copy; 2025 Jordan Reeher</p>
-  </footer>
+<section class="band project simmer-down app" id="simmer-down">
+  <div class="wrap">
+    <div class="show"><div class="phone"><img src="img/simmer-down.webp" width="900" height="1550" alt="The Simmer Down recipe library, with photos of each dish" loading="lazy"></div></div>
+    <div class="text">
+      <h2>Simmer Down</h2>
+      <p class="line">A recipe app for people who actually cook.</p>
+      <p>Save recipes from anywhere, including a photo of your grandma&rsquo;s notecard, and it plans your meals for the week. No subscription and no ads.</p>
+      <p class="by">Runs in the browser and on Android.</p>
+      <div class="links"><a class="button" href="https://simmer-down-xi.vercel.app/" target="_blank" rel="noopener noreferrer">Open the web version</a><a href="https://drive.google.com/drive/folders/1e-fAlLLifFYRHX3qwPmmDHUB9fIisU9U?usp=sharing" target="_blank" rel="noopener noreferrer">Download for Android</a></div>
+    </div>
+  </div>
+</section>
 
-  <script src="script.js"></script>
+<section class="band project american-dream dark" id="american-dream">
+  <div class="wrap">
+    <div class="show"><img src="img/american-dream.webp" width="1193" height="851" alt="The American Dream title screen: a pixel-art city above three starting classes" class="screen" loading="lazy"></div>
+    <div class="text">
+      <h2>The American Dream</h2>
+      <p class="line">Can you afford the yacht?</p>
+      <p>Start as Born Into Poverty, Middle Class or Trust Fund Baby and try to get through twelve months of rent, groceries, medical bills and bad luck. One bad month can send you back to zero.</p>
+      <p class="by">Free to play, with no sign-up.</p>
+      <div class="links"><a class="button" href="https://jreeher.github.io/american-dream/" target="_blank" rel="noopener noreferrer">Play in your browser</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="band project glitter-fight " id="glitter-fight">
+  <div class="wrap">
+    <div class="show"><img src="img/glitter-fight.webp" width="1400" height="560" alt="Glitter Fight title art: Smashy the rock golem faces a cloud queen in front of a rainbow castle" class="screen" loading="lazy"></div>
+    <div class="text">
+      <h2>Glitter Fight!</h2>
+      <p class="line">Everyone against Smashy.</p>
+      <p>A cooperative memory game for one to four players. Flip tiles two at a time, and each match sets off something useful: a rainbow tornado, a freeze wand, a wall of fluff. Smashy rolls the dice every turn and keeps walking toward the castle.</p>
+      <p class="by">Free to play, with no sign-up.</p>
+      <div class="links"><a class="button" href="https://jreeher.github.io/glitter-fight" target="_blank" rel="noopener noreferrer">Play in your browser</a><a href="https://jreeher.github.io/glitter-fight/rules" target="_blank" rel="noopener noreferrer">Read the rulebook</a></div>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">
+  <div><a class="mail" href="mailto:jreeher@outlook.com">jreeher@outlook.com</a>
+  <small>&copy; 2026 Jordan Reeher</small></div>
+  <div class="links"><a href="/">Home</a><a href="books.html">Books</a><a href="projects.html">Projects</a><a href="https://www.goodreads.com/author/show/47749231.Jordan_Reeher" target="_blank" rel="noopener noreferrer">Goodreads</a></div>
+</div></footer>
 </body>
 </html>
