@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glitter Fight 3D</title>
+<meta name="description" content="Run, jump and ground pound as the Cloud Queen, and keep Smashy the rock golem out of the castle. Free to play in your browser.">
+<link rel="canonical" href="https://reeherygood.com/glitter-fight-3d/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://reeherygood.com/glitter-fight-3d/">
+<meta property="og:title" content="Glitter Fight 3D">
+<meta property="og:description" content="Run, jump and ground pound as the Cloud Queen, and keep Smashy the rock golem out of the castle.">
+<meta property="og:image" content="https://reeherygood.com/glitter-fight-3d/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="load">
+<canvas id="c" aria-label="Glitter Fight 3D game view"></canvas>
+<div id="flash"></div>
+<p id="load">Fluffing the clouds…</p>
+
+<div id="hud">
+  <div id="boss"><b data-art="i_smashy"></b><div><p>Smashy <span id="hpn">12</span></p><div id="hp"></div></div></div>
+  <div id="path"></div>
+  <div id="tr"><div id="shields"></div><button class="mute" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wv" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/></svg><span>Sound on</span></button><button id="bpause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.500z"/></svg></button></div>
+  <div id="trick"><div id="ring"><b id="ticon"></b><span id="tsec">30</span></div><p id="tname">Next trick</p></div>
+  <div id="bottom"><div id="cards"><div class="card"><b></b></div><div class="card"><b></b></div></div><div id="meter"><i></i><span id="mtxt"></span></div></div>
+</div>
+<div id="pops"></div><div id="say"></div><div id="toast" role="status"></div>
+<div id="power"><strong></strong><span></span></div>
+<div id="hint"></div>
+<div id="stick"><i id="knob"></i></div><button id="pound" type="button">Pound!</button>
+
+<main id="menu" class="screen" hidden>
+  <h1><img data-art="logo" alt="Glitter Fight" width="720" height="367"></h1>
+  <div class="panel">
+    <div id="modes" class="seg" role="group" aria-label="Difficulty"><button type="button" data-m="easy">Easy</button><button type="button" data-m="medium">Medium</button><button type="button" data-m="hard">Hard</button><button type="button" data-m="ultra">Ultra Smash</button></div>
+    <p id="minfo"></p>
+    <div class="seg small" id="tilesn" role="group" aria-label="Number of tiles on Medium"><button type="button" id="t12">12 tiles</button><button type="button" id="t24">24 tiles</button></div>
+    <button id="start" class="big" type="button">Play</button>
+    <div class="row"><div class="seg" id="pl" role="group" aria-label="Players"><button type="button" id="one">1 player</button><button type="button" id="two">2 players</button></div><button id="how" class="soft" type="button">How to play</button></div>
+    <p class="keys" id="keys1"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to run, <kbd>Space</kbd> to pound. Hold it to float.</p>
+    <p class="keys" id="keys2" hidden>Queen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and <kbd>Space</kbd>. King: arrows and <kbd>Enter</kbd>.</p>
+    <p class="credit">Queen and Smashy models created with <a href="https://www.meshy.ai" target="_blank" rel="noopener noreferrer">Meshy</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 License</a>, then colored and animated for this game.</p>
+  </div>
+</main>
+
+<section id="help" class="screen" hidden><div class="panel wide">
+  <h2>How to play</h2>
+  <ul class="how">
+    <li><b data-art="queen"></b><span>Run to a tile and <strong>ground pound</strong> it to flip it. Flip two. If they don't match, they turn back over.</span></li>
+    <li><b data-art="rainbow"></b><span><strong>Match a pair</strong> and its power hits Smashy with glitter, pushes him back or helps you. The Queen and King are a pair too.</span></li>
+    <li><b data-art="i_smashy"></b><span>Smashy marches to the castle and does a <strong>new trick every 30 seconds</strong>. Get his health to 0 to win.</span></li>
+    <li><b data-art="i_egg"></b><span><strong>Rock minions</strong> chase you. One touch sends you back to the castle. Pound near them to pop them.</span></li>
+    <li><b data-art="i_rock"></b><span>He drops up to 3 <strong>rocks</strong> on tiles. Pound a rock 3 times to break it.</span></li>
+    <li><b data-art="i_thunder"></b><span><strong>Thunder</strong> slides the tiles together, so his path is shorter and everything has moved.</span></li>
+    <li><b data-art="sparkler"></b><span>Collect 8 gems for a <strong>Glitter Pound</strong>. It peeks at every tile around you.</span></li>
+    <li><b data-art="i_fist"></b><span>When he does a <strong>big stomp</strong>, jump over the ring. And if you land on Smashy, he gets the giggles.</span></li>
+  </ul>
+  <button id="back" class="big" type="button">Got it</button>
+</div></section>
+
+<section id="pause" class="screen" hidden><div class="panel"><h2>Paused</h2><button id="resume" class="big" type="button">Keep playing</button><div class="row"><button id="restart" class="soft" type="button">Start over</button><button id="home2" class="soft" type="button">Menu</button><button class="mute soft" type="button" aria-pressed="false"><span>Sound on</span></button></div></div></section>
+
+<section id="end" class="screen" hidden><div class="panel wide"><h2 id="etitle"></h2><p id="esub"></p><ul id="stars"></ul><dl id="estats"></dl><button id="again" class="big" type="button">Play again</button><button id="home" class="soft" type="button">Menu</button></div></section>
+
+<script src="lib/three.min.js"></script>
+<script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"><\/script>')</script>
+<script src="js/assets.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sculpt-smashy.js"></script>
+<script src="js/sculpt-queen.js"></script>
+<script src="js/sculpt-king.js"></script>
+<script src="js/sculpt-props.js"></script>
+<script src="js/sculpt-castle.js"></script>
+<script src="js/queen-meshy.js"></script>
+<script src="js/smashy-meshy.js"></script>
+<script src="js/mesh.js"></script>
+<script src="js/models.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
