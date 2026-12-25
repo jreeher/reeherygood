@@ -130,7 +130,30 @@ footer small { display: block; font-size: .9375rem; margin-top: .75rem; }
 .row-buttons button:hover { background: var(--night); color: var(--sand); }
 
 /* ---- Projects page: the same bands, with straight edges ---- */
-.intro.flat { padding-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+/* the dark green header with leaves */
+.leafy { font-family: 'Playfair Display', Georgia, serif; }
+.leafy-bar { position: relative; z-index: 1; background: #1b4332; border-bottom: 4px solid #c87b5c; padding: .75rem max(5vw, 18px); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1.5rem; }
+.leafy-bar a { text-decoration: none; }
+.leafy-name { color: #c8a96e; font-weight: 700; font-size: 1.375rem; letter-spacing: .5px; padding-block: .4rem; }
+.leafy-bar nav { display: flex; gap: .4rem; }
+.leafy-bar nav a { color: rgb(255 255 255 / .88); font-weight: 500; font-size: 1rem; letter-spacing: 1px; padding: .5rem 1.1rem; border-radius: 50px; }
+.leafy-bar nav a:hover, .leafy-bar nav a[aria-current] { background: #c87b5c; color: #fff; }
+.leafy :focus-visible { outline-color: #fff; }
+.leafy-hero { position: relative; overflow: hidden; background: #0d1f14; min-height: clamp(260px, 30vw, 420px); padding: 3.5rem 1.25rem; display: flex; align-items: center; justify-content: center; text-align: center; }
+.leafy-hero::before, .leafy-hero::after { content: ''; position: absolute; border-radius: 50%; }
+.leafy-hero::before { width: 520px; height: 520px; top: -220px; left: -160px; background: radial-gradient(circle, rgb(82 121 111 / .22) 0%, rgb(82 121 111 / 0) 65%); }
+.leafy-hero::after { width: 420px; height: 420px; bottom: -190px; right: -130px; background: radial-gradient(circle, rgb(116 198 157 / .15) 0%, rgb(116 198 157 / 0) 65%); }
+.leaves { position: absolute; inset: 0; }
+.leaves div { position: absolute; border-radius: 50% 0 50% 0; }
+.leaves div:nth-child(1) { width: 440px; height: 440px; top: -160px; left: -130px; background: rgb(82 121 111 / .14); transform: rotate(28deg); }
+.leaves div:nth-child(2) { width: 280px; height: 280px; bottom: -100px; right: -80px; background: rgb(116 198 157 / .1); transform: rotate(-18deg); }
+.leaves div:nth-child(3) { width: 190px; height: 190px; top: 30px; right: 13%; background: rgb(82 121 111 / .09); transform: rotate(55deg); }
+.leaves div:nth-child(4) { width: 150px; height: 150px; bottom: 20px; left: 20%; background: rgb(116 198 157 / .08); transform: rotate(-42deg); }
+.leaves div:nth-child(5) { width: 220px; height: 90px; top: 42%; left: -60px; background: rgb(82 121 111 / .09); border-radius: 50% 50% 50% 0; transform: rotate(22deg); }
+.leafy-title { position: relative; z-index: 1; }
+.leafy-title h1 { font: 700 clamp(3rem, 9vw, 7rem)/1.05 'Playfair Display', Georgia, serif; color: #c8a96e; letter-spacing: -1px; text-shadow: 0 0 30px rgb(200 169 110 / .45); }
+.leafy-title::after { content: ''; display: block; width: 100px; height: 4px; margin: 1.6rem auto 0; background: linear-gradient(90deg, rgb(200 169 110 / 0), #c8a96e, rgb(200 169 110 / 0)); }
+
 .plain .band { padding-block: clamp(3rem, 6vw, 5.5rem); }
 .plain footer { padding-bottom: clamp(1.5rem, 4vw, 3rem); }
 .project .wrap { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 3.5vw, 3.25rem); align-items: center; }
