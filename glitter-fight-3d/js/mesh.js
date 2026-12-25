@@ -16,6 +16,14 @@
   };
   GF.time = { value: 0 };
 
+  // Eyes full of moving lava: the picture's red channel says where the lava is, the rest is charred rock around it
+  const LAVA = `float lm = dc.r; vec3 lq = vec3(vOP.x * 26.0, vOP.y * 26.0 - uT * .55, uT * .35); float l1 = gfN(lq + 2.2 * gfN(lq * .7 + vec3(uT * .25, 0.0, 3.0))), l2 = gfN(lq * 2.3 - vec3(uT * .5, uT * .3, 0.0));
+          float vein = 1.0 - smoothstep(0.0, .20, abs(l1 - .5)), hot = clamp(vein * .75 + l2 * .35 + dc.g * .40, 0.0, 1.0);
+          vec3 lc = mix(vec3(.30, .018, .0), vec3(1.0, .17, .0), smoothstep(.08, .42, hot)); lc = mix(lc, vec3(1.0, .40, .015), smoothstep(.42, .78, hot)); lc = mix(lc, vec3(1.0, .74, .20), smoothstep(.86, 1.08, hot)); dc.rgb = mix(vec3(.045, .012, .008), lc, lm);`;
+  // the light the lava throws on the stone around it
+  const SPILL = `{ float sx = abs(vOP.x) - .144, sy = vOP.y - .445; float sd = sx * sx * 62.0 + sy * sy * 95.0; dGlow += vec3(1.0, .27, .02) * exp(-sd) * step(.05, vOP.z) * smoothstep(-.2, .5, vON.z) * (.50 + .10 * sin(uT * 2.3) + .05 * sin(uT * 7.1)) * (mod(dOff.x, 2.0) > .5 ? .3 : 1.0) * (1.0 - dc.a * .9); }`;
+  // Sequins: every cell of a grid holds one tilted mirror flake. Two sizes, so there is always something catching the light
+  const FLAKES = `vec3 gfFlake(vec3 p, out float edge, out float id){ p = mat3(.36, .48, -.80, -.80, .60, .0, .48, .64, .60) * p; float lz = floor(p.z); p.xy += vec2(gfH(vec3(lz, 2.0, 5.0)), gfH(vec3(lz, 8.0, 3.0))) * 7.0; p.x += gfH(vec3(floor(p.y), lz, 1.0)) * 5.0; vec3 c = floor(p); vec3 j = vec3(gfH(c + 1.3), gfH(c + 4.1), gfH(c + 9.7)); vec3 q = fract(p) - .5 - (j - .5) * .4; edge = 1.0 - smoothstep(.34, .72, length(q)); id = gfH(c + 17.9); return normalize(j - .5 + 1e-4); }`;
   // Hero shader: standard lighting, plus reflections of a painted sky, a rim light, fine surface grain and pearl sheen.
   // opt: grain 0..1 (stone texture), sheen 0..1 (rainbow pearl), rim, glitter (uniform 0..1 that covers the model in glitter)
   GF.hero = (opt = {}) => {
@@ -30,17 +38,18 @@
         vec3 gfSky(vec3 d){ float h = d.y; vec3 c = mix(vec3(.62,.50,.78), vec3(1.0,.80,.88), smoothstep(-.7,.05,h)); c = mix(c, vec3(.55,.74,1.0), smoothstep(.05,.6,h)); c += vec3(1.0,.93,.8) * (pow(max(dot(d, normalize(vec3(-.34,.80,.50))),0.0), 40.0) * 2.4 + pow(max(dot(d, normalize(vec3(.6,.5,.6))),0.0), 14.0) * .35); return c; }
         float gfH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float gfN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f); return mix(mix(mix(gfH(i),gfH(i+vec3(1,0,0)),f.x),mix(gfH(i+vec3(0,1,0)),gfH(i+vec3(1,1,0)),f.x),f.y),mix(mix(gfH(i+vec3(0,0,1)),gfH(i+vec3(1,0,1)),f.x),mix(gfH(i+vec3(0,1,1)),gfH(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        ${glitter ? FLAKES : ''}
         ` + f;
       f = f.replace('#include <color_fragment>', `#include <color_fragment>
         vec3 gMr = vMr; ${art ? `{ vec2 au = clamp(vOP.xy * .5 + .5, .003, .997); vec3 fa = texture2D(artTex, vec2(au.x * .5, au.y)).rgb, fb2 = texture2D(artTex, vec2(au.x * .5 + .5, au.y)).rgb; float wt = vFt.x + vFt.y; vec3 pc = (fa * vFt.x + fb2 * vFt.y) / max(wt, .001);
         float gold = smoothstep(.22, .5, (pc.r - pc.b) / max(pc.r, .02)) * step(pc.b, pc.g) * gMr.x * min(wt, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, pc, min(wt, 1.0)) * vFt.z * 1.2; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, .92, .6), gold * .7); gMr.x = gold * .75; gMr.y = mix(gMr.y, .3, gold); }` : ''}
-        ${decal ? `vec3 dGlow = vec3(0.0); vec2 du = (vOP.xy - dRect.xy) / dRect.zw; vec4 dc = texture2D(decalTex, vec2((clamp(du.x, .004, .996) + dOff.x) * dOff.y, du.y)); if (vON.z > .1 && vOP.z > .1 && du.x > 0.0 && du.x < 1.0 && du.y > 0.0 && du.y < 1.0) { diffuseColor.rgb = mix(diffuseColor.rgb, dc.rgb, dc.a * smoothstep(.1, .3, vON.z)); ${decal.glow ? 'dGlow = dc.rgb * dc.a * ' + decal.glow.toFixed(2) + ';' : ''} }` : ''}
+        ${decal ? `vec3 dGlow = vec3(0.0); float eyeM = 0.0; vec2 du = (vOP.xy - dRect.xy) / dRect.zw; vec4 dc = texture2D(decalTex, vec2((clamp(du.x, .004, .996) + dOff.x) * dOff.y, du.y)); if (vON.z > .1 && vOP.z > .1 && du.x > 0.0 && du.x < 1.0 && du.y > 0.0 && du.y < 1.0) { ${decal.lava ? LAVA + ' eyeM = smoothstep(.3, .8, dc.a);' : ''} diffuseColor.rgb = mix(diffuseColor.rgb, dc.rgb, dc.a * smoothstep(.1, .3, vON.z)); ${decal.glow ? 'dGlow = dc.rgb * dc.a * ' + decal.glow.toFixed(2) + ';' : ''} } ${decal.lava ? SPILL : ''}` : ''}
         ${grain ? `vec3 tw3 = pow(abs(normalize(vON)), vec3(4.0)); tw3 /= tw3.x + tw3.y + tw3.z; vec3 gp = vOP * ${(gscale * unit).toFixed(2)};
         vec4 gr = texture2D(grainTex, gp.yz) * tw3.x + texture2D(grainTex, gp.xz) * tw3.y + texture2D(grainTex, gp.xy) * tw3.z;
         diffuseColor.rgb *= mix(1.0, .45 + gr.r * 1.1, ${grain.toFixed(2)});` : ''}
-        ${glitter ? `float gz = gfN(vOP * ${(1.7 * unit).toFixed(2)}) * .62 + gfN(vOP * ${(5 * unit).toFixed(2)}) * .28; float gm = smoothstep(-.03, .03, uG * 1.02 - gz - .04); vec3 gc = floor(vOP * ${(17 * unit).toFixed(1)}); float gh = gfH(gc), gk = gfH(gc + 7.7);
-        vec3 gcol = .56 + .44 * cos(6.2831 * (gh * .55 + vOP.y * ${(.13 * unit).toFixed(2)} + vOP.x * ${(.07 * unit).toFixed(2)} + vec3(0.0,.33,.67))); diffuseColor.rgb = mix(diffuseColor.rgb, gcol, gm);` : ''}`);
-      f = f.replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(gMr.y, .08, 1.0); ${glitter ? 'roughnessFactor = mix(roughnessFactor, .35, gm);' : ''}`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMr.x * .55;');
+        ${glitter ? `float gz = gfN(vOP * ${(1.7 * unit).toFixed(2)}) * .62 + gfN(vOP * ${(5 * unit).toFixed(2)}) * .28; float gm = smoothstep(-.03, .03, uG * 1.02 - gz - .04)${decal ? ' * (1.0 - eyeM)' : ''}; float ge = 0.0, gh = 0.0, ge2 = 0.0, gh2 = 0.0; vec3 gfl = vec3(0.0), gf2 = vec3(0.0); if (gm > 0.0) { gfl = gfFlake(vOP * ${(29 * unit).toFixed(1)}, ge, gh); gf2 = gfFlake(vOP * ${(15 * unit).toFixed(1)} + 3.7, ge2, gh2); }
+        vec3 gcol = .52 + .48 * cos(6.2831 * (gh * .55 + vOP.y * ${(.13 * unit).toFixed(2)} + vOP.x * ${(.07 * unit).toFixed(2)} + vec3(0.0,.33,.67))); diffuseColor.rgb = mix(diffuseColor.rgb, gcol * (.44 + .4 * ge), gm);` : ''}`);
+      f = f.replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(gMr.y, .08, 1.0); ${glitter ? 'roughnessFactor = mix(roughnessFactor, .3, gm);' : ''}`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMr.x * .55;');
       if (grain) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 gn = vec3(gr.g - .5, gr.b - .5, 0.0); vec3 dp = tw3.x * vec3(0.0, gn.x, gn.y) + tw3.y * vec3(gn.x, 0.0, gn.y) + tw3.z * vec3(gn.x, gn.y, 0.0); normal = normalize(normal - normalMatrixF * dp * ${(grain * 1.5).toFixed(2)}); }`).replace('uniform float uT;', 'uniform float uT; uniform mat3 uNM; \n#define normalMatrixF uNM\n');
       f = f.replace('#include <opaque_fragment>', `{
@@ -50,7 +59,12 @@
         outgoingLight += vec3(1.0,.86,.95) * pow(1.0 - nv, 3.0) * (.35 + .65 * clamp(nw.y * .7 + .5, 0.0, 1.0)) * ${rim.toFixed(2)} * (.35 + diffuseColor.rgb);
         outgoingLight += diffuseColor.rgb * (gMr.z * 1.6 + ${lift.toFixed(2)});
         ${decal && decal.glow ? 'outgoingLight += dGlow;' : ''}
-        ${glitter ? `float tk = pow(max(0.0, sin(gk * 90.0 + uT * 2.2 + dot(rw, vec3(23.0, 31.0, 17.0)))), 14.0); outgoingLight += gm * (gcol * .10 + (vec3(.7) + gcol) * tk * 1.1);` : ''}
+        ${glitter ? `if (gm > 0.0) { vec3 vw = inverseTransformDirection(vd, viewMatrix), L1 = normalize(vec3(-.34, .80, .50)), L2 = normalize(vec3(.6, .5, .6)), L3 = normalize(vec3(-.7, .25, .65));
+          vec3 wob = .10 * vec3(sin(uT * 2.1 + gh * 40.0), cos(uT * 1.7 + gh * 70.0), sin(uT * 2.6 + gh * 55.0)), n1 = normalize(nw + gfl * .62 + wob), n2 = normalize(nw + gf2 * .8 - wob), r1 = reflect(-vw, n1), r2 = reflect(-vw, n2);
+          float s1 = pow(max(dot(r1, L1), 0.0), 34.0) + .8 * pow(max(dot(r1, L2), 0.0), 40.0) + .7 * pow(max(dot(r1, L3), 0.0), 46.0), s2 = pow(max(dot(r2, L1), 0.0), 60.0) + pow(max(dot(r2, L2), 0.0), 70.0) + pow(max(dot(r2, L3), 0.0), 70.0);
+          float tw = pow(max(0.0, sin(gh2 * 80.0 + uT * (1.6 + gh2 * 2.6))), 26.0) * step(.55, gh);   // a few flakes flare on their own
+          vec3 mir = gcol * gfSky(r1) * (.35 + .75 * max(r1.y * .5 + .5, 0.0)); outgoingLight = mix(outgoingLight, outgoingLight * .62 + mir * (.35 + .65 * ge) * .8, gm);
+          outgoingLight += gm * (ge * s1 * (gcol + 1.1) * 2.6 + ge2 * s2 * (vec3(1.0) + gcol * .5) * 2.2 + ge2 * tw * 2.6); }` : ''}
       }
         { float pk = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (pk > .62) outgoingLight *= (.62 + .38 * (1.0 - exp(-(pk - .62) / .55))) / pk; }
       ${tint ? 'outgoingLight = mix(outgoingLight, uTint.rgb, uTint.a);' : ''}
@@ -60,7 +74,7 @@
     };
     // the object's own normal matrix, needed to tilt the stone grain with the model
     if (grain) m.onBeforeRender = (r, sc, cam, geo, obj) => { };
-    m.customProgramCacheKey = () => ['hero', grain, gscale, sheen, rim, !!glitter, env, lift, !!decal, !!tint, !!art, unit, rock, flow, decal && decal.glow].join('_');
+    m.customProgramCacheKey = () => ['hero', grain, gscale, sheen, rim, !!glitter, env, lift, !!decal, !!tint, !!art, unit, rock, flow, decal && decal.glow, decal && !!decal.lava].join('_');
     return m;
   };
   // GF.rig('queen') -> { mesh, bones } : a skinned model with its skeleton at rest

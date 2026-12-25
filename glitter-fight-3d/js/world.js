@@ -147,7 +147,7 @@
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { px: { value: 600 } },
       vertexShader: 'attribute float siz; attribute float alp; attribute vec3 color; varying vec3 c; varying float a; uniform float px; void main(){ c = color; a = alp; vec4 p = modelViewMatrix * vec4(position,1.0); gl_PointSize = siz * px / -p.z; gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'varying vec3 c; varying float a; void main(){ vec2 q = abs(gl_PointCoord - .5) * 2.0; float star = 1.0 - smoothstep(.55, .75, pow(q.x, .6) + pow(q.y, .6) * 1.0 - .35); float core = 1.0 - smoothstep(.0, .45, length(q)); float v = max(star, core); if (v * a < .03) discard; gl_FragColor = vec4(mix(c, vec3(1.0), core * .65), v * a); }'
+      fragmentShader: 'varying vec3 c; varying float a; void main(){ vec2 q = abs(gl_PointCoord - .5) * 2.0; float ray = pow(1.0 - q.x, 2.0) * exp(-q.y * 13.0) + pow(1.0 - q.y, 2.0) * exp(-q.x * 13.0); float core = 1.0 - smoothstep(.06, .42, length(q)); float v = min(1.0, ray * 1.25 + core); if (v * a < .03) discard; gl_FragColor = vec4(mix(c, vec3(1.0), min(1.0, core * .55 + ray * ray * .8)), v * a); }'
     });
     const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 6; s.add(o); let head = 0; const c = new THREE.Color();
     const fx = { mat: m, P,

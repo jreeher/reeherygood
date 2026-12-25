@@ -3,7 +3,7 @@
 {
   const GF = window.GF, G = GF.G, W = GF.world, $ = id => document.getElementById(id), ui = GF.ui; let paused = false, last = 0, mode = 'medium', two = false; const keys = {};
   const touch = matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('touch', touch); GF.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try { mode = localStorage.getItem('gf3d-mode') || 'medium'; } catch (e) { } if (!GF.MODES[mode]) mode = 'medium'; try { if (localStorage.getItem('gf3d-tiles') === '24') GF.mediumTiles = 24; } catch (e) { }
+  try { mode = localStorage.getItem('gf3d-mode') || 'medium'; } catch (e) { } if (!GF.MODES[mode]) mode = 'medium';
 
   // ---------- keyboard ----------
   const POUND1 = ['Space'], POUND2 = ['Enter', 'NumpadEnter', 'ShiftRight', 'Slash', 'Numpad0'];
@@ -40,15 +40,14 @@
   }
 
   // ---------- menus ----------
-  const pickMode = m => { mode = m; try { localStorage.setItem('gf3d-mode', m); } catch (e) { } document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); $('tilesn').hidden = m !== 'medium'; $('t12').setAttribute('aria-pressed', GF.mediumTiles === 12); $('t24').setAttribute('aria-pressed', GF.mediumTiles === 24); const b = ui.best(m + (GF.small(m) ? '-12' : '')); $('minfo').textContent = GF.INFO[m] + (b ? ' Best time ' + ui.mmss(b) + '.' : ''); };
-  GF.INFO = { easy: '16 tiles, a peek at the start and one castle shield. Smashy is slow and silly.', medium: 'Smashy has 18 health.', hard: '24 tiles. Smashy has 22 health, marches faster and sends more rocks and minions.', ultra: '26 health and hardly a moment to breathe.' };
+  const pickMode = m => { mode = m; try { localStorage.setItem('gf3d-mode', m); } catch (e) { } document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); const b = ui.best(m); $('minfo').textContent = GF.INFO[m] + (b ? ' Best time ' + ui.mmss(b) + '.' : ''); };
+  GF.INFO = { easy: 'Smashy has 12 health and is slow and silly. You get a peek at the start and one castle shield.', medium: 'Smashy has 18 health.', hard: 'Smashy has 22 health, marches faster and sends more rocks and minions.', ultra: '26 health and hardly a moment to breathe.' };
   function play() { GF.audio.unlock(); GF.snd('click'); paused = false; clear(); ui.screen('play'); G.start(mode, two); ui.buildPath(); ui.cards(); ui.hud(); $('trick').classList.remove('soon'); $('say').classList.remove('on'); $('hint').classList.toggle('on', true); hintT = 14; GF.audio.music(true); if (document.activeElement) document.activeElement.blur(); try { focus(); } catch (e) { } }
   let hintT = 0;
   function pause(on) { paused = on; clear(); ui.screen(on ? 'pause' : 'play'); GF.audio.suspend(on); if (document.activeElement) document.activeElement.blur(); }
   function menu() { paused = false; GF.audio.suspend(false); G.title(); ui.toast('', 0); $('say').classList.remove('on'); ui.screen('menu'); pickMode(mode); }
   function mute() { const m = GF.audio.toggle(); document.querySelectorAll('.mute').forEach(b => { b.setAttribute('aria-pressed', m); b.querySelector('span').textContent = m ? 'Sound off' : 'Sound on'; }); }
   const on = (id, f) => $(id).addEventListener('click', f); document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { GF.audio.unlock(); GF.snd('click'); pickMode(b.dataset.m); }));
-  const setTiles = n => { GF.mediumTiles = n; try { localStorage.setItem('gf3d-tiles', n); } catch (e) { } GF.audio.unlock(); GF.snd('click'); pickMode('medium'); }; on('t12', () => setTiles(12)); on('t24', () => setTiles(24));
   const setTwo = t => { two = t; $('one').setAttribute('aria-pressed', !t); $('two').setAttribute('aria-pressed', t); $('keys2').hidden = !t; $('keys1').hidden = t; $('hint').innerHTML = touch ? 'Drag anywhere to run. Tap Pound on a tile.' : $(t ? 'keys2' : 'keys1').innerHTML; }; on('one', () => setTwo(false)); on('two', () => setTwo(true)); setTwo(false);
   on('start', play); on('again', play); on('home', menu); on('home2', menu); on('resume', () => pause(false)); on('restart', play); on('bpause', () => pause(true)); on('how', () => ui.screen('help')); on('back', () => ui.screen('menu')); document.querySelectorAll('.mute').forEach(b => b.addEventListener('click', () => { GF.audio.unlock(); mute(); b.blur(); }));
 

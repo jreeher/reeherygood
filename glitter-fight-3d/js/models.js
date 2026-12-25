@@ -45,22 +45,25 @@
   // Which Smashy to use: 'meshy' (Jordan's own sculpt, minions too) or 'sculpt' (the ones built in code)
   GF.SMASHY = 'meshy';
   const useRock = () => GF.SMASHY === 'meshy' && window.GF_RIG && GF_RIG.smashy;
-  let eyeT; const eyeTex = () => eyeT = eyeT || GF.canvasTex(2048, 256, g => {   // awake, blink, angry, happy
+  // awake, blink, angry, happy. Red = lava, green = hotter middle, black = charred rim
+  let eyeT; const eyeTex = () => eyeT = eyeT || GF.canvasTex(2048, 256, g => {
     for (let k = 0; k < 4; k++) for (const s of S2) {
-      g.save(); g.translate(k * 512 + 256 + s * 154, 128); g.beginPath(); g.rect(-100, -128, 200, 256); g.clip(); g.scale(s, 1); g.lineCap = 'round';
-      if (k === 0 || k === 2) { const r = g.createRadialGradient(-6, 6, 6, 0, 0, 84); (k ? ['#fff2b0', '#ff9a1e', '#e03a08'] : ['#fff6c4', '#ffc02c', '#f07a10']).forEach((c, i) => r.addColorStop(i / 2, c)); g.fillStyle = r; g.beginPath(); g.ellipse(0, 0, 78, 62, 0, 0, TAU); g.fill(); g.lineWidth = 9; g.strokeStyle = '#5a1d04'; g.stroke(); g.fillStyle = '#2a0c02'; g.beginPath(); g.ellipse(-10, 8, k ? 17 : 25, k ? 21 : 30, 0, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-18 * s - 8, -4, 9, 0, TAU); g.fill(); }
-      else { g.lineWidth = 34; g.strokeStyle = '#2b1a12'; g.beginPath(); k === 1 ? (g.moveTo(-60, 0), g.quadraticCurveTo(0, 26, 60, 0)) : (g.moveTo(-58, 26), g.quadraticCurveTo(0, -52, 58, 26)); g.stroke(); g.lineWidth = 17; g.strokeStyle = k === 1 ? '#6b4a30' : '#ffb52a'; g.stroke(); }
+      g.save(); g.translate(k * 512 + 256 + s * 154, 128); g.beginPath(); g.rect(-100, -128, 200, 256); g.clip(); g.scale(s, 1); g.lineCap = 'round'; g.lineJoin = 'round';
+      if (k === 0 || k === 2) {   // slanted and heavy-lidded; angry is narrower
+        const shape = () => { g.beginPath(); k ? (g.moveTo(-80, -6), g.quadraticCurveTo(-30, 8, 72, -34), g.quadraticCurveTo(86, 30, 18, 46), g.quadraticCurveTo(-58, 50, -80, -6)) : (g.moveTo(-80, -10), g.quadraticCurveTo(-46, -44, 66, -52), g.quadraticCurveTo(92, 22, 26, 54), g.quadraticCurveTo(-58, 62, -80, -10)); g.closePath(); };
+        shape(); g.fillStyle = '#000'; g.fill(); g.lineWidth = 20; g.strokeStyle = '#000'; g.stroke(); shape(); g.fillStyle = '#f00'; g.fill(); g.clip(); const r = g.createRadialGradient(0, 4, 4, 0, 4, 66); r.addColorStop(0, '#ffff00'); r.addColorStop(.45, '#ff7000'); r.addColorStop(1, '#ff0000'); g.fillStyle = r; g.fillRect(-100, -128, 200, 256);
+      } else { g.beginPath(); k === 1 ? (g.moveTo(-60, 0), g.quadraticCurveTo(0, 26, 60, 0)) : (g.moveTo(-58, 26), g.quadraticCurveTo(0, -52, 58, 26)); g.lineWidth = 36; g.strokeStyle = '#000'; g.stroke(); g.lineWidth = k === 1 ? 10 : 18; g.strokeStyle = '#ff9000'; g.stroke(); }
       g.restore();
     }
   });
-  const rockRig = (name, o) => { const off = { value: new THREE.Vector2(0, .25) }, mat = GF.hero({ grain: .85, gscale: .42, unit: 3, rock: true, rim: .55, lift: .1, side: name === 'smashy' ? THREE.DoubleSide : THREE.FrontSide, decal: { tex: eyeTex(), rect: new THREE.Vector4(-.24, .358, .48, .18), off, glow: .55 }, ...o }), r = GF.rig(name, mat); r.mesh.castShadow = r.mesh.receiveShadow = true;
+  const rockRig = (name, o) => { const off = { value: new THREE.Vector2(0, .25) }, mat = GF.hero({ grain: .85, gscale: .42, unit: 3, rock: true, rim: .55, lift: .1, side: name === 'smashy' ? THREE.DoubleSide : THREE.FrontSide, decal: { tex: eyeTex(), rect: new THREE.Vector4(-.24, .358, .48, .18), off, glow: .85, lava: true }, ...o }), r = GF.rig(name, mat); r.mesh.castShadow = r.mesh.receiveShadow = true;
     { const mo = mesh(new THREE.SphereGeometry(1, 18, 12), GF.basic(0x2a0a0c), 0, -.125, .27); mo.scale.set(.27, .09, .07); r.bones.head.add(mo); const tg = mesh(new THREE.SphereGeometry(1, 14, 10), GF.lam(0xc2485a), 0, -.05, .13); tg.scale.set(.15, .035, .11); r.bones.jaw.add(tg); }
      r.mesh.onBeforeRender = () => { const u = mat.userData.nm; if (u) { u.value.copy(r.mesh.normalMatrix); mat.uniformsNeedUpdate = true; } }; return { ...r, mat, off }; };
   function makeRockSmashy() {
     const root = group(), body = group(), U = { uG: { value: 0 }, uT: GF.time }, k = 3.05, { mesh: sk, bones, mat, off } = rockRig('smashy', { glitter: U.uG }); root.add(body); body.add(sk); sk.scale.setScalar(k); sk.position.y = .822 * k;
-    const sockets = S2.map(s => { const g = GF.glow(0xff9a2a, .34, .5); g.position.set(s * .15, .03, .37); bones.head.add(g); return g; });
+    const sockets = S2.map(s => { const g = GF.glow(0xff5a10, .46, .5); g.position.set(s * .15, .03, .37); bones.head.add(g); return g; });
     const hammer = group(-.6 + .72, -.46 + .17, .1 + .02); bones.handR.add(hammer); hammer.scale.setScalar(.92 / k); hammer.rotation.set(1.25, 0, -.12); const hm = GF.heroMesh(GF.geo('smashy', 'hammer'), GF.hero({ grain: .4, gscale: .7, rim: .5 })); hm.castShadow = true; hammer.add(hm);
-    return { root, body, bones, hammer, sockets, off, mat, rock: true, glow: { color: new THREE.Color() }, glitter: U, phase: 0, blink: 2, move: 0, raise: 0, giggle: 0, dance: 0, flash: 0, flail: 0, roar: 0, sit: 0 };
+    return { root, body, bones, hammer, sockets, off, mat, rock: true, skin: sk, glow: { color: new THREE.Color() }, glitter: U, phase: 0, blink: 2, move: 0, raise: 0, giggle: 0, dance: 0, flash: 0, flail: 0, roar: 0, sit: 0 };
   }
   function poseRockSmashy(m, dt, t) {
     m.phase += dt * (3.2 + m.move * 2.6); const b = m.bones, w = m.move, s = Math.sin(m.phase), c = Math.cos(m.phase), idle = Math.sin(t * 1.8), g = m.giggle * Math.sin(t * 34), d = m.dance, set = (k, x = 0, y = 0, z = 0) => b[k].rotation.set(x, y, z), rest = (k, y = 0) => { b[k].position.copy(b[k].userData.rest); b[k].position.y += y; };
@@ -75,9 +78,13 @@
     }
     m.blink -= dt; if (m.blink < 0) m.blink = GF.fr(2, 5); m.off.value.x = m.giggle > .4 || d > .4 ? 3 : m.raise > .3 || m.roar > .3 ? 2 : m.blink < .14 ? 1 : 0; const lit = m.off.value.x === 1 || m.off.value.x === 3 ? .1 : .4 + Math.sin(t * 3) * .08 + m.raise * .35; m.sockets.forEach(q => q.material.opacity = lit);
     m.flash = Math.max(0, m.flash - dt * 3.2); m.mat.emissive.setRGB(m.flash * .9, m.flash * .45, m.flash * .8);
+    const gl = m.glitter.uG.value, fx = GF.world.fx; if (gl > .03 && fx) for (m.glint = (m.glint || 0) + dt * 70 * gl; m.glint > 1; m.glint--) {   // star glints that pop on his glitter
+      const at = m.skin.geometry.attributes.position, i = (Math.random() * at.count) | 0; glv.fromBufferAttribute(at, i); m.skin.applyBoneTransform(i, glv); m.skin.localToWorld(glv); const to = gld.copy(GF.world.camera.position).sub(glv).normalize(); fx.add(glv.x + to.x * .7, glv.y + to.y * .7, glv.z + to.z * .7, 0, .25, 0, GF.fr(.3, .7), GF.fr(.9, 2.3), GF.RAINBOW[(Math.random() * GF.RAINBOW.length) | 0], 0, 0);
+    }
   }
+  const glv = new THREE.Vector3(), gld = new THREE.Vector3();
   function makeRockMinion() {
-    const root = group(), body = group(0, .62, 0), k = .86, { mesh: sk, bones, mat, off } = rockRig('minion', { gscale: .6 }); root.add(body); body.add(sk); sk.scale.setScalar(k); sk.position.y = .822 * k - .62; const gl = S2.map(s => { const g = GF.glow(0xffa72a, .36, .45); g.position.set(s * .15, .03, .37); bones.head.add(g); return g; }), dummy = () => ({ position: V() });
+    const root = group(), body = group(0, .62, 0), k = .86, { mesh: sk, bones, mat, off } = rockRig('minion', { gscale: .6 }); root.add(body); body.add(sk); sk.scale.setScalar(k); sk.position.y = .822 * k - .62; const gl = S2.map(s => { const g = GF.glow(0xff5a10, .44, .45); g.position.set(s * .15, .03, .37); bones.head.add(g); return g; }), dummy = () => ({ position: V() });
     let kick = 0; const pose = (m, dt, t) => {   // the same body language as big Smashy, only faster and sillier
       const run = m.st === 'chase' ? 1 : 0, wind = GF.damp(pose.w || 0, m.st === 'wind' ? 1 : 0, 14, dt), lun = GF.damp(pose.l || 0, m.st === 'lunge' ? 1 : 0, 18, dt), diz = m.st === 'dizzy' ? 1 : 0, ch = m.st === 'cheer' ? 1 : 0; pose.w = wind; pose.l = lun; const s = Math.sin(m.ph), set = (b, x = 0, y = 0, z = 0) => bones[b].rotation.set(x, y, z);
       set('chest', wind * -.25 + lun * .15, -s * .25 * run, 0); set('head', diz * .15 - wind * .1, 0, diz * Math.sin(t * 12) * .15); set('jaw', wind * .3 + ch * .35 + lun * .25);
