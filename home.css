@@ -9,6 +9,16 @@
 .newest, .home-books, .home-projects, .home-about { padding: clamp(3rem, 7vw, 5.5rem) clamp(1.25rem, 4vw, 2.5rem); }
 .newest img, .shelf img, .tile img { display: block; max-width: 100%; height: auto; }
 
+/* Header: the book characters, Smashy and the Queen at a poker table, faded into the page */
+.site-hero.at-table { justify-content: flex-start; text-align: left; min-height: clamp(330px, 32vw, 580px); padding: 2.5rem max(5vw, (100% - 1360px) / 2) clamp(2rem, 4vw, 4rem); }
+.at-table .table-scene { position: absolute; z-index: 0; right: 0; bottom: 0; width: 72.5%; height: auto; opacity: .93; }
+.site-hero.at-table::before { top: 0; left: auto; right: 4%; width: 68%; height: 100%; border-radius: 0; background: radial-gradient(closest-side, rgb(116 198 157 / .3), rgb(116 198 157 / 0)); }
+.site-hero.at-table::after { inset: 0; width: auto; height: auto; border-radius: 0; background: linear-gradient(90deg, rgb(13 31 20) 26%, rgb(13 31 20 / .45) 38%, rgb(13 31 20 / 0) 52%); }
+.at-table .hero-line-1 { font-size: clamp(3.5rem, 7.6vw, 6.5rem); }
+.at-table .hero-line-2 { font-size: clamp(1.8rem, 3.9vw, 3.6rem); letter-spacing: 1px; color: var(--gold); animation: glow-pulse 2.5s ease-in-out infinite; }
+.at-table .site-hero-rule { margin: 1.4rem 0 0; background: linear-gradient(90deg, var(--gold), transparent); }
+.footer-credit { margin-top: 0.75rem; font-size: 0.8rem; }
+
 /* Newest book */
 .newest { background: var(--navy); color: #fff; }
 .newest .home-wrap { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 3.5rem); align-items: center; }
@@ -51,6 +61,10 @@
 .home-about p { max-width: 62ch; font-size: 1.125rem; line-height: 1.75; margin-top: 1rem; }
 
 @media (max-width: 860px) {
+  .site-hero.at-table { min-height: 0; padding-top: 1.75rem; padding-bottom: 41vw; }
+  .site-hero.at-table::after { content: none; }
+  .at-table .table-scene { width: 100%; opacity: .95; }
+  .site-hero.at-table::before { right: 0; width: 100%; top: 30%; height: 70%; }
   .home-about .home-wrap { grid-template-columns: minmax(0, 1fr); }
   .family { justify-self: start; }
   .newest .home-wrap { grid-template-columns: minmax(0, 1fr); }
