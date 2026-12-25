@@ -41,7 +41,7 @@
 
   // ---------- menus ----------
   const pickMode = m => { mode = m; try { localStorage.setItem('gf3d-mode', m); } catch (e) { } document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); const b = ui.best(m); $('minfo').textContent = GF.INFO[m] + (b ? ' Best time ' + ui.mmss(b) + '.' : ''); };
-  GF.INFO = { easy: 'Smashy has 12 health and is slow and silly. You get a peek at the start and one castle shield.', medium: 'Smashy has 18 health.', hard: 'Smashy has 22 health, marches faster and sends more rocks and minions.', ultra: '26 health and hardly a moment to breathe.' };
+  GF.INFO = { easy: 'Smashy is slow and silly. You get a peek at the start and one castle shield.', medium: 'Smashy marches at a steady pace.', hard: 'Smashy is in a hurry.', ultra: 'Smashy hardly stops jumping!' };
   function play() { GF.audio.unlock(); GF.snd('click'); paused = false; clear(); ui.screen('play'); G.start(mode, two); ui.buildPath(); ui.cards(); ui.hud(); $('trick').classList.remove('soon'); $('say').classList.remove('on'); $('hint').classList.toggle('on', true); hintT = 14; GF.audio.music(true); if (document.activeElement) document.activeElement.blur(); try { focus(); } catch (e) { } }
   let hintT = 0;
   function pause(on) { paused = on; clear(); ui.screen(on ? 'pause' : 'play'); GF.audio.suspend(on); if (document.activeElement) document.activeElement.blur(); }

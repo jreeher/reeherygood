@@ -3,11 +3,13 @@
 {
   const GF = window.GF, W = GF.world, V = GF.V, { rnd, rr, pick, clamp, lerp, after, tween, ease, TAU } = GF;
 
+  // Every level has the same 24 tiles and 12 health, and Medium and up share the same tricks. What sets them apart is march: seconds between Smashy's jumps (he strolls faster too).
+  const BASE = { hp: 12, minSpeed: 4.6, minions: [1, 2, 2], rocks: [1, 2, 3], shields: 0, charge: 2, peek: 0, acts: { minion: 4, rocks: 3, shorten: 2, charge: 2, quake: 2 } };
   GF.MODES = {
-    easy: { name: 'Easy', hp: 12, march: 9.5, minSpeed: 3.5, minions: [1, 1, 2], rocks: [1, 2, 2], shields: 1, charge: 1, peek: 4.4, acts: { minion: 4, rocks: 3, shorten: 1, taunt: 2, charge: 1 } },
-    medium: { name: 'Medium', hp: 18, march: 5.7, minSpeed: 4.5, minions: [1, 2, 3], rocks: [1, 2, 3], shields: 0, charge: 2, peek: 0, acts: { minion: 4, rocks: 3, shorten: 2, charge: 2, quake: 2 } },
-    hard: { name: 'Hard', hp: 22, march: 4.6, minSpeed: 5.4, minions: [2, 3, 3], rocks: [2, 3, 3], shields: 0, charge: 3, peek: 0, acts: { minion: 4, rocks: 3, shorten: 3, charge: 2, quake: 3 } },
-    ultra: { name: 'Ultra Smash', hp: 26, march: 3.9, minSpeed: 6.0, minions: [2, 3, 4], rocks: [3, 3, 3], shields: 0, charge: 3, peek: 0, acts: { minion: 4, rocks: 3, shorten: 3, charge: 2, quake: 3 } }
+    easy: { ...BASE, name: 'Easy', march: 9.5, shields: 1, peek: 4.4, minSpeed: 3.5, minions: [1, 1, 2], rocks: [1, 2, 2], charge: 1, acts: { minion: 4, rocks: 3, shorten: 1, taunt: 2, charge: 1 } },   // gentler, for the youngest
+    medium: { ...BASE, name: 'Medium', march: 6.5 },
+    hard: { ...BASE, name: 'Hard', march: 4 },
+    ultra: { ...BASE, name: 'Ultra Smash', march: 2.6 }
   };
   GF.RULES = { actionEvery: 30, firstAction: 14, run: 9.2, super: 8, mismatch: 1.15, cubeTime: 12, tickleRest: 14, tickleTime: 2.4 };
   const R = GF.RULES, ALL = Object.keys(GF.POWERS);
@@ -86,8 +88,8 @@
   G.start = (mode, two) => {
     clearBoard(); layout(); const M = G.M = GF.MODES[mode]; G.mode = mode; G.bestKey = mode; G.two = !!two;
     W.setRoute([slotPos(-1), ...G.slots]);
-    deal(true);
-    Object.assign(G, { phase: 'intro', t: 0, time: 0, hp: M.hp, maxHp: M.hp, shields: M.shields, meter: 0, gemT: 2, nextAct: 'minion', lastAct: '', acts: 0, actionT: R.firstAction, tele: false, slow: 1, slowT: 0, lookS: 0, lockT: 0, stats: { flips: 0, matches: 0, squash: 0, home: 0, gate: false, rocks: 0, tickles: 0 }, wave2: false, deals: 1 });
+    deal();
+    Object.assign(G, { phase: 'intro', t: 0, time: 0, hp: M.hp, maxHp: M.hp, shields: M.shields, meter: 0, gemT: 2, nextAct: 'minion', lastAct: '', acts: 0, actionT: R.firstAction, tele: false, slow: 1, slowT: 0, lookS: 0, lockT: 0, stats: { flips: 0, matches: 0, squash: 0, home: 0, gate: false, rocks: 0, tickles: 0 }});
     G.players.forEach((p, i) => { p.active = i === 0 || G.two; resetPlayer(p, i); });
     const s = slotPos(-1); Object.assign(S, { slot: -1, x: s.x, z: s.z, y: s.y, yaw: Math.PI / 2, marchT: M.march * .8, busy: false, stuck: 0, tickle: 0, tickleCd: 0, hopping: false, target: undefined, want: undefined, spinY: 0, mv: null }); S.glitter.uG.value = 0; moods({});
     shieldsUi(); ui().hud(); snd('start');
@@ -97,20 +99,16 @@
     if (M.peek) { after(4.1, () => { ui().toast('Peek! Remember where things are', 3); G.tiles.forEach((t, i) => after(i * .03, () => peek(t, M.peek))); }); }
     after(dur, () => { G.phase = 'play'; ui().toast('Go!', 1); snd('go'); });
   };
-  // Lay a shuffled deck on the empty steps. The first deal fills the path; later ones top it up when pairs run low.
-  function deal(first) {
+  // One shuffled deck, dealt once: 12 pairs that hold 15 hits in all, so there is always enough to beat his 12 health.
+  function deal() {
     const deck = []; ALL.forEach(t => { if (t === 'royals') deck.push(['royals', 'queen'], ['royals', 'king']); else deck.push([t, t], [t, t]); });
-    const free = []; for (let i = 0; i < G.N; i++) if (!alive(i)) free.push(i);
-    const pairs = []; for (let i = 0; i < deck.length; i += 2) pairs.push([deck[i], deck[i + 1]]); const n = free.length >> 1, dmg = () => pairs.slice(0, n).reduce((s, p) => s + GF.POWERS[p[0][0]].dmg, 0);
-    let tries = 0; do GF.shuffle(pairs); while (n < pairs.length && dmg() < n * 1.3 && ++tries < 40); // always deal enough powers that hurt
-    const cards = GF.shuffle(pairs.slice(0, n).flat()); if (!first) GF.shuffle(free);
+    const cards = GF.shuffle(deck);
     cards.forEach(([type, art], i) => {
-      const v = GF.makeTile(type, art), n = free[i], s = G.slots[n], t = { type, art, slot: n, v, x: s.x, z: s.z, y: s.y, up: false, a: 0, matched: false, rock: null, peek: 0, frozen: false, lift: 30, seen: 0 };
+      const v = GF.makeTile(type, art), n = i, s = G.slots[n], t = { type, art, slot: n, v, x: s.x, z: s.z, y: s.y, up: false, a: 0, matched: false, rock: null, peek: 0, frozen: false, lift: 30, seen: 0 };
       v.root.position.set(t.x, t.y + 30, t.z); W.scene.add(v.root); G.tiles.push(t);
       after(.25 + i * .055, () => tween(.55, e => t.lift = (1 - e) * 14, ease.bounce, () => snd('tap', i)));
     });
   }
-  function refill() { G.tiles = G.tiles.filter(t => { if (t.matched && !t.v.root.visible) { W.scene.remove(t.v.root); return false; } return true; }); G.wave2 = false; G.deals++; ui().toast('Fresh tiles are falling!', 2.2, 'good'); snd('start'); deal(false); }
   G.skipIntro = () => { if (G.phase === 'intro' && G.t > .6 && !G.M.peek) { G.tiles.forEach(t => t.lift = 0); GF.clearJobs(); moods({}); G.phase = 'play'; snd('go'); } };
 
   // ---------- tiles ----------
@@ -158,7 +156,6 @@
     for (let i = 0; i < 2; i++) addGem([a, b][i].x + rr(-1, 1), [a, b][i].z + rr(-1, 1), true);
     slowmo(.45, .5); G.lookS = 1.5;
     after(.55, () => power(a, b));
-    if (!G.wave2 && G.tiles.filter(t => !t.matched).length <= (G.N < 16 ? 2 : 4)) { G.wave2 = true; after(2.2, () => { if (G.phase === 'play') refill(); }); }
   }
   const slowmo = (s, t) => { if (GF.calm) return; G.slow = s; G.slowT = t; };
 
