@@ -55,14 +55,14 @@
     G.minions.forEach(m => W.scene.remove(m.v.root)); G.minions = [];
     G.gems.forEach(g => g.m.visible = false); G.gems = []; G.flips = [];
     (G.loose || []).forEach(o => W.scene.remove(o)); G.loose = [];
-    G.cube.visible = G.bolt.visible = G.wave.visible = G.mark.visible = false; G.waveR = 0;
+    G.cube.visible = G.bolt.visible = G.wave.visible = G.mark.visible = false; G.waveR = 0; W.castleReset();
     W.shake = 0;
   }
   const tmpObj = o => { G.loose.push(o); W.scene.add(o); return o; };
   const drop = o => { W.scene.remove(o); const i = G.loose.indexOf(o); if (i >= 0) G.loose.splice(i, 1); };
 
   G.title = () => {
-    clearBoard(); G.phase = 'title'; G.t = 0;
+    clearBoard(); G.phase = 'title'; G.smashed = false; G.t = 0;
     layout('medium'); W.dots.count = 0;
     G.players.forEach((p, i) => { p.active = i === 0; resetPlayer(p, i); });
     const q = G.players[0]; q.x = 18.7; q.z = 4.6; q.yaw = -.35;
@@ -89,7 +89,7 @@
     clearBoard(); layout(); const M = G.M = GF.MODES[mode]; G.mode = mode; G.bestKey = mode; G.two = !!two;
     W.setRoute([slotPos(-1), ...G.slots]);
     deal();
-    Object.assign(G, { phase: 'intro', t: 0, time: 0, hp: M.hp, maxHp: M.hp, shields: M.shields, meter: 0, gemT: 2, nextAct: 'minion', lastAct: '', acts: 0, actionT: R.firstAction, tele: false, slow: 1, slowT: 0, lookS: 0, lockT: 0, stats: { flips: 0, matches: 0, squash: 0, home: 0, gate: false, rocks: 0, tickles: 0 }});
+    Object.assign(G, { phase: 'intro', smashed: false, t: 0, time: 0, hp: M.hp, maxHp: M.hp, shields: M.shields, meter: 0, gemT: 2, nextAct: 'minion', lastAct: '', acts: 0, actionT: R.firstAction, tele: false, slow: 1, slowT: 0, lookS: 0, lockT: 0, stats: { flips: 0, matches: 0, squash: 0, home: 0, gate: false, rocks: 0, tickles: 0 }});
     G.players.forEach((p, i) => { p.active = i === 0 || G.two; resetPlayer(p, i); });
     const s = slotPos(-1); Object.assign(S, { slot: -1, x: s.x, z: s.z, y: s.y, yaw: Math.PI / 2, marchT: M.march * .8, busy: false, stuck: 0, tickle: 0, tickleCd: 0, hopping: false, target: undefined, want: undefined, spinY: 0, mv: null }); S.glitter.uG.value = 0; moods({});
     shieldsUi(); ui().hud(); snd('start');
@@ -220,7 +220,7 @@
     GF.cancel(S.mv); const a = { x: S.x, z: S.z, y: S.y }, b = slotPos(slot), d = Math.hypot(b.x - a.x, b.z - a.z), leap = style === 'leap' || (style !== 'push' && d > 7.2);
     const dur = style === 'push' ? .55 + d * .035 : leap ? .55 + d * .035 : d / (style === 'charge' ? 7.5 : 4.4);
     S.hopping = true; S.target = slot; if (style !== 'push') S.want = Math.atan2(b.x - a.x, b.z - a.z);
-    mood('move', style === 'push' || leap ? 0 : style === 'charge' ? 1.6 : 1); mood('flail', style === 'push' ? 1 : 0); if (leap) { mood('raise', .7); snd('leap'); }
+    mood('move', style === 'push' || leap ? 0 : style === 'charge' ? 1.6 : 1); mood('flail', style === 'push' ? 1 : 0); if (leap) { mood('raise', .7); snd('leap'); if (G.phase === 'play') W.ring(b.x, b.y, b.z, 3, dur, 0xff5a3d, .3); }
     let st = 0;
     S.mv = tween(dur, (e, k) => {
       S.x = lerp(a.x, b.x, e); S.z = lerp(a.z, b.z, e); S.y = lerp(a.y, b.y, e) + (leap ? Math.sin(k * Math.PI) * (2.4 + d * .16) : style === 'push' ? Math.sin(k * Math.PI) * 1.6 : 0);
@@ -262,7 +262,10 @@
       }); return;
     }
     G.phase = 'lose'; G.t = 0; ui().toast('', 0); const c = slotPos(G.N + 1); S.want = Math.PI / 2;
-    moveTo(G.N + 1, 'walk', () => { mood('raise', 1); mood('roar', 1); after(.5, () => { mood('raise', 0); W.shake = 1; snd('bigstomp'); W.fx.burst(c.x + 3, 3, c.z, 90, { colors: [0xffffff, 0xffe4f4, 0xdfe8ff], sp: 10, up: 9, size: 1.1 }); tween(1.6, (e, k) => { const q = 1 - .45 * Math.exp(-k * 4) * Math.cos(k * 22) - (k < .5 ? 0 : 0); W.castle.scale.set(2 - q, q, 2 - q); }, null, () => W.castle.scale.setScalar(1)); ui().say('Boop! Castle is squishy!', 2.4); }); after(2.6, () => { mood('roar', 0); mood('dance', .7); ui().end(false); snd('lose'); }); });
+    moveTo(G.N + 1, 'walk', () => { mood('raise', 1); mood('roar', 1); after(.7, () => {
+        mood('raise', 0); W.shake = 1; snd('bigstomp'); snd('shatter'); ui().flash(); W.castleSmash(); G.smashed = true; ui().say('SMASHY SMASH!', 1.5);
+        const g0 = S.glitter.uG.value, a = { x: S.x, y: S.y, z: S.z }, t = W.pileTop(); after(1.1, () => { S.want = 0; tween(1.5, e => { S.x = lerp(a.x, t.x, e); S.z = lerp(a.z, t.z, e); S.y = lerp(a.y, t.y, e); S.glitter.uG.value = lerp(g0, Math.max(g0, .5), e); }, ease.io); });   // the pile lifts him up
+      }); after(2.6, () => { mood('roar', 0); mood('dance', .7); ui().say(pick(['Ooh... so much GLITTER!', 'Oops. Castle is all sparkles now!']), 2.2); }); after(4.7, () => { ui().end(false); snd('lose'); }); });
   }
   function shieldsUi() { W.shields.forEach((s, i) => s.visible = i < G.shields); }
 
@@ -337,10 +340,21 @@
   function bump(p, x, z, pow) {
     if (p.inv > 0 || p.state === 'home' || p.state === 'stun') return; const d = Math.hypot(p.x - x, p.z - z) || 1; p.vx = (p.x - x) / d * pow; p.vz = (p.z - z) / d * pow; p.vy = 7; p.y = Math.max(p.y, .1); p.state = 'stun'; p.t = .85; snd('bump'); W.fx.burst(p.x, p.y + 2, p.z, 10, { colors: [0xffe27a, 0xffffff], sp: 3 });
   }
-  function sendHome(p, m) {
-    if (p.inv > 0 || p.state === 'home') return; G.stats.home++; p.state = 'home'; p.t = 0; snd('home'); W.shake = .5; ui().toast((p.king ? 'The King' : 'The Queen') + ' was tagged! Back to the castle', 2, 'bad');
+  // where a tagged player lands: by the gate, or off to the side when Smashy is too close to it
+  function homeSpot(p) {
+    const near = c => Math.min(Math.hypot(S.x - c[0], S.z - c[1]), S.hopping ? Math.hypot(slotPos(S.target).x - c[0], slotPos(S.target).z - c[1]) : 99), L = [[GF.HOME.x - 1.5, GF.HOME.z + (p.king ? 2.5 : 0)], [24, 6.5], [20, 8], [15, 8]].filter(c => !G.players.some(o => o !== p && o.active && Math.hypot(o.x - c[0], o.z - c[1]) < 2));
+    return near(L[0]) > 5.5 ? L[0] : L.reduce((a, b) => near(b) > near(a) ? b : a);
+  }
+  // Smashy himself: any touch, from any side, sends a player back
+  function touchSmashy(p) {
+    if (p.inv > 0 || p.state === 'home' || Math.hypot(p.x - S.x, p.z - S.z) > 2.1) return; const y = GF.groundY(p.x, p.z) + p.y; if (y + 2.8 < S.y || y > S.y + 5) return;
+    if (p.state === 'slam') giggle(); else ui().say(pick(['Tag! Smashy got you!', 'Shoo! Back to your castle!', 'Boop!']), 1.6);
+    sendHome(p, null, 'Smashy got ' + (p.king ? 'the King' : 'the Queen') + '! Back to the castle');
+  }
+  function sendHome(p, m, why) {
+    if (p.inv > 0 || p.state === 'home') return; G.stats.home++; p.state = 'home'; p.t = 0; snd('home'); W.shake = .5; ui().toast(why || (p.king ? 'The King' : 'The Queen') + ' was tagged! Back to the castle', 2, 'bad');
     for (let i = 0; i < 40; i++) W.fx.add(p.x + GF.fr(-.7, .7), GF.groundY(p.x, p.z) + GF.fr(.2, 2.6), p.z + GF.fr(-.7, .7), GF.fr(-3, 3), GF.fr(0, 4), GF.fr(-3, 3), .9, 1.1, pick2([0xffffff, 0xffd9f0, 0xd9e6ff]), 1, 2);
-    if (m) { m.st = 'cheer'; m.t = 2.2; } const x = p.x, z = p.z, hx = GF.HOME.x - 1.5, hz = GF.HOME.z + (p.king ? 2.5 : 0);
+    if (m) { m.st = 'cheer'; m.t = 2.2; } const x = p.x, z = p.z, [hx, hz] = homeSpot(p);
     tween(.95, (e, k) => { p.x = lerp(x, hx, e); p.z = lerp(z, hz, e); const y = GF.groundY(p.x, p.z) + 1 + Math.sin(k * Math.PI) * 7; for (let i = 0; i < 4; i++) W.fx.add(p.x + GF.fr(-.3, .3), y + GF.fr(-.3, .3), p.z, GF.fr(-1, 1), GF.fr(-1, 1), GF.fr(-1, 1), .7, .9, pick2(GF.RAINBOW), 1); }, ease.io, () => { p.state = 'run'; p.y = 0; p.vx = p.vz = 0; p.inv = 2.2; p.yaw = -Math.PI / 2; p.m.chain.forEach((c, k) => c.set(p.x + k * .1, 3, p.z)); W.fx.burst(p.x, 2, p.z, 30); snd('peek', 2); });
   }
   G.sendHome = sendHome;
@@ -359,6 +373,9 @@
   }
   function tickle(p) {
     const d = Math.hypot(p.x - S.x, p.z - S.z) || 1; p.state = 'stun'; p.t = .45; p.vx = (p.x - S.x) / d * 9 || 6; p.vz = (p.z - S.z) / d * 9; p.vy = 8; p.y = .1; p.inv = Math.max(p.inv, .5);
+    giggle();
+  }
+  function giggle() {
     if (S.tickleCd > 0 || S.busy || S.stuck > 0) { snd('bump'); ui().say(pick(['Hmph! No more tickles yet.', 'Smashy is not laughing.']), 1.2); return; }
     G.stats.tickles++; S.tickle = R.tickleTime; S.tickleCd = R.tickleRest; mood('giggle', 1); snd('giggle'); ui().say(pick(['Hee hee hee! Stop!', 'Hoo hoo! Tickles!', 'Haha! Not the belly!']), 2); W.fx.burst(S.x, S.y + 5, S.z, 30, { colors: [0xffd84d, 0xff9ecb, 0xffffff] });
   }
@@ -450,7 +467,7 @@
         if (s > 34) { G.waveR = 0; G.wave.visible = false; }
       }
     }
-    if (play || G.phase === 'intro' || G.phase === 'win') for (const p of G.players) if (p.active) { if (G.phase !== 'play') { p.in.press = 0; if (G.phase === 'intro') { p.in.x = p.in.z = 0; } } stepPlayer(p, dt); }
+    if (play || G.phase === 'intro' || G.phase === 'win') for (const p of G.players) if (p.active) { if (G.phase !== 'play') { p.in.press = 0; if (G.phase === 'intro') { p.in.x = p.in.z = 0; } } stepPlayer(p, dt); if (G.phase === 'play') touchSmashy(p); }
     for (let i = G.gems.length - 1; i >= 0; i--) {
       const g = G.gems[i]; g.t += dt; let got = false;
       if (play && g.t > .3) for (const p of G.players) if (p.active && p.state !== 'home') { const d = Math.hypot(p.x - g.x, p.z - g.z); if (d < 2.6) { g.x += (p.x - g.x) * dt * 7; g.z += (p.z - g.z) * dt * 7; } if (d < .95) got = true; }
@@ -507,6 +524,6 @@
     // How far the camera may slide sideways: on a narrow (phone) screen, far enough to show both ends of the island. Then it never lets a player leave the picture.
     const lim = clamp(17.5 - (dist - 23.6) * .5, 3, 20), fz = clamp(z * .75, -3.5, 4), half = W.halfWidth(Math.min(dist, W.dist || dist), 0); let fx = clamp(x, -Math.max(lim, 26.5 - half), Math.max(lim + 2.5, 28 - half));
     for (const p of L) { const h = W.halfWidth(Math.min(dist, W.dist || dist), p.z - fz), room = Math.max(h * .3, h - 4.6); fx = clamp(fx, p.x - room, p.x + room); }
-    foc.set(fx, 0, fz); if (G.phase === 'win' || G.phase === 'lose') { foc.set(S.x, 1.6, S.z); dist = G.phase === 'win' ? (wide ? 15 : 24) : dist * .8; } W.updateCamera(dt, foc, dist);
+    foc.set(fx, 0, fz); if (G.phase === 'win' || G.phase === 'lose') { foc.set(S.x, 1.6, S.z); dist = G.phase === 'win' ? (wide ? 15 : 24) : dist * .8; if (G.smashed || (G.phase === 'lose' && S.x > GF.GATE.x + 1)) { foc.set(GF.CASTLE.x + 1.5, 3, -.8); dist = wide ? 25 : clamp(22 / a, 25, 48); } } W.updateCamera(dt, foc, dist);
   }
 }

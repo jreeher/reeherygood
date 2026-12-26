@@ -50,8 +50,8 @@
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); ui.mmss = mmss;
   ui.end = won => {
     const s = G.stats, t = G.time; let rec = false; if (won) { const b = best(G.bestKey); if (!b || t < b) { rec = true; try { localStorage.setItem('gf3d-best-' + G.bestKey, t.toFixed(1)); } catch (e) { } } }
-    const goals = [[won, won ? G.why : 'Stop Smashy before the castle'], [won && s.home <= 1, 'Tagged by minions once at most'], [won && !s.gate, 'Smashy never reached the Rainbow Gate']];
-    $('etitle').textContent = won ? 'You saved the Cloud Kingdom!' : 'Smashy got to the castle!'; $('esub').textContent = won ? 'Smashy is so sparkly that he only wants to dance.' : G.hp <= 3 ? 'So close! He had only ' + G.hp + ' health left.' : 'The castle is a cloud, so it is only a bit squished. Try again!';
+    const goals = [[won, won ? G.why : 'Stop Smashy before the castle'], [won && s.home <= 1, 'Tagged once at most'], [won && !s.gate, 'Smashy never reached the Rainbow Gate']];
+    $('etitle').textContent = won ? 'You saved the Cloud Kingdom!' : 'Smashy smashed the castle!'; $('esub').textContent = won ? 'Smashy is so sparkly that he only wants to dance.' : G.hp <= 3 ? 'So close! He had only ' + G.hp + ' health left.' : 'Now it is a giant pile of glitter. Build it back and try again!';
     $('stars').innerHTML = goals.map(g => `<li class="${g[0] ? 'got' : ''}"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.1L12 17.9l-6.3 3.5L7 14.3l-5.2-5 7.1-.9z"/></svg><span></span></li>`).join(''); [...$('stars').querySelectorAll('span')].forEach((e, i) => e.textContent = goals[i][1]);
     $('estats').innerHTML = [['Time', mmss(t) + (rec ? ' (best!)' : '')], ['Matches', s.matches], ['Flips', s.flips], ['Minions popped', s.squash], ['Tickles', s.tickles]].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
     ui.screen('end');

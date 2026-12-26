@@ -107,11 +107,12 @@
 
   function castle(s) {
     const g = W.castle = new THREE.Group(); g.position.set(GF.CASTLE.x + 3.4, GF.groundY(27, 0) - .3, GF.CASTLE.z - 1.5); g.rotation.y = -.42; s.add(g);
-    const mat = GF.hero({ sheen: .45, rim: .5, lift: .12 }), piece = (to, n, x = 0, y = 0, z = 0, sc = 1, sy = sc, ry = 0) => { const o = GF.heroMesh(GF.geo('castle', n), mat); o.position.set(x, y, z); o.scale.set(sc, sy, sc); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; to.add(o); return o; };
+    const mat = GF.hero({ sheen: .45, rim: .5, lift: .12, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), piece = (to, n, x = 0, y = 0, z = 0, sc = 1, sy = sc, ry = 0) => { const o = GF.heroMesh(GF.geo('castle', n), mat); o.position.set(x, y, z); o.scale.set(sc, sy, sc); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; to.add(o); return o; };
     piece(g, 'towerA', 0, 0, -1.7, 1.5, 1.42); piece(g, 'towerA', -3.4, 0, -.9, 1.02, 1.0, .5); piece(g, 'towerB', 3.4, 0, -.9, 1.02, 1.04, 1.2); piece(g, 'towerB', -5.4, 0, .3, .82, .74, .3); piece(g, 'towerA', 5.4, 0, .3, .76, .7, -.6); piece(g, 'towerB', -1.95, 0, -2.6, .62, 1.22); piece(g, 'towerB', 2.0, 0, -2.6, .62, 1.3, 1);
     piece(g, 'gatehouse', 0, .05, .9, 1);
-    clouds(g, [[-4.6, 2.7, .0, .95, 0xffffff, .9, 0], [4.4, 2.8, .1, .9, 0xffeef8, .9, .1], [-1.9, 3.6, -.5, .85, 0xeef4ff, .9, 0], [2.0, 3.7, -.5, .8, 0xffffff, .9, 0], [-6.4, .1, 1.2, 1.5, 0xffffff, 1, -.4], [6.2, .1, 1.2, 1.5, 0xfff0fa, 1, .4], [-3.7, -.1, 2.3, 1.15, 0xf0f4ff, .8, -.1], [3.7, -.1, 2.3, 1.15, 0xffffff, .8, .1], [-7.0, .6, -1.4, 1.9, 0xf4eeff, 1, 0], [7.0, .7, -1.4, 1.9, 0xffffff, 1, 0], [0, 5.9, -2.4, .7, 0xffffff, .8, 0]]);
-    const dg = GF.glow(0xffc6f2, 4.2, .35); dg.position.set(0, 1.4, 2.6); g.add(dg);
+    const parts = g.children.slice(), high = clouds(g, [[-4.6, 2.7, .0, .95, 0xffffff, .9, 0], [4.4, 2.8, .1, .9, 0xffeef8, .9, .1], [-1.9, 3.6, -.5, .85, 0xeef4ff, .9, 0], [2.0, 3.7, -.5, .8, 0xffffff, .9, 0], [0, 5.9, -2.4, .7, 0xffffff, .8, 0]]);
+    clouds(g, [[-6.4, .1, 1.2, 1.5, 0xffffff, 1, -.4], [6.2, .1, 1.2, 1.5, 0xfff0fa, 1, .4], [-3.7, -.1, 2.3, 1.15, 0xf0f4ff, .8, -.1], [3.7, -.1, 2.3, 1.15, 0xffffff, .8, .1], [-7.0, .6, -1.4, 1.9, 0xf4eeff, 1, 0], [7.0, .7, -1.4, 1.9, 0xffffff, 1, 0]]);
+    const dg = GF.glow(0xffc6f2, 4.2, .35); dg.position.set(0, 1.4, 2.6); g.add(dg); smashable(g, parts, [high, dg], piece);
     // big rainbow behind
     const rb = W.rainbow = new THREE.Group(); rb.position.set(GF.CASTLE.x + 1, -2.5, -10); rb.rotation.y = -.25; s.add(rb);
     { const rt = GF.imgTex('t_rainbow'); rt.repeat.set(5, 1); const bow = new THREE.TorusGeometry(14.6, 2.7, 10, 90, Math.PI), u = bow.attributes.uv, bp = bow.attributes.position; for (let i = 0; i < u.count; i++) { const x = bp.getX(i), y = bp.getY(i); u.setXY(i, u.getX(i), GF.clamp((Math.hypot(x, y) - 11.9) / 5.4, .01, .99)); } bow.scale(1, 1, .16);
@@ -123,6 +124,45 @@
     clouds(gt, [[-2.7, .1, .35, .62, 0xffffff, .9, 0], [2.7, .1, .35, .62, 0xffffff, .9, 0], [-3.4, .1, -.4, .7, 0xffeef6, 1, .4], [3.4, .1, -.4, .7, 0xe9f3ff, 1, -.4]]); gt.traverse(o => { if (o.isMesh) o.castShadow = true; });
     // shields that stand in front of the gate
     W.shields = [0, 1, 2].map(i => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: GF.canvasTex(128, 128, (c, w) => GF.img.i_shield && c.drawImage(GF.img.i_shield, 0, 0, w, w)), transparent: true })); sp.scale.setScalar(2.6); sp.position.set(GF.GATE.x + .2, GF.groundY(GF.GATE.x, 0) + 6.6 , (i - 1) * 2.1); sp.visible = false; s.add(sp); return sp; });
+  }
+
+  // When Smashy wins, the castle breaks into its own pieces and those pieces turn into a giant pile of glitter.
+  const R = 7, bump = (x, z, cx, cz, h, r) => { const f = Math.max(0, 1 - Math.hypot(x - cx, z - cz) / r); return h * (f * .55 + .45 * GF.smooth(f)); };
+  const heap = (x, z) => Math.max(bump(x, z, -.4, -.4, 6.6, 6.4), bump(x, z, 3.2, 1.2, 3.7, 3.8), bump(x, z, -3.5, 1.5, 3.2, 3.6), bump(x, z, .6, 3.4, 2.6, 3.4)) + .16 * Math.sin(x * 2.3) * Math.sin(z * 2.1 + 1);
+  function smashable(g, parts, extra, piece) {
+    // the pile
+    const pile = new THREE.Group(); pile.visible = false; pile.position.set(0, .2, .6); g.add(pile);
+    const hg = new THREE.RingGeometry(.02, R, 84, 34).rotateX(-Math.PI / 2), hp = hg.attributes.position; for (let i = 0; i < hp.count; i++) { const x = hp.getX(i), z = hp.getZ(i); hp.setY(i, heap(x, z) - .1 - Math.max(0, Math.hypot(x, z) / R - .8) * 9); } hg.computeVertexNormals(); GF.withMr(hg, .2, .4, 0); for (let i = 0; i < hp.count; i++) hg.attributes.mr.setZ(i, Math.pow(GF.clamp(hp.getY(i) / 6.4, 0, 1), 1.4) * .6);
+    const heapM = mesh(hg, GF.hero({ glitter: { value: 1.2 }, unit: .5, rim: .5 })); heapM.receiveShadow = true; pile.add(heapM);
+    const n = W.small ? 420 : 800, fl = new THREE.InstancedMesh(GF.withMr(new THREE.CircleGeometry(.17, 6), .75, .16, .12), GF.hero({ side: THREE.DoubleSide, env: 1.5, rim: .4, lift: .1 }), n), d = new THREE.Object3D(), c = new THREE.Color();
+    for (let i = 0; i < n; i++) { const a = GF.fr(0, TAU), r = Math.sqrt(GF.fr(0, 1)) * R * .95, x = Math.cos(a) * r, z = Math.sin(a) * r; d.position.set(x, Math.max(0, heap(x, z)) + GF.fr(-.02, .12), z); d.rotation.set(GF.fr(-2.4, -.7), GF.fr(-.8, .8), GF.fr(0, 6)); d.scale.setScalar(GF.fr(.6, 1.5)); d.updateMatrix(); fl.setMatrixAt(i, d.matrix); fl.setColorAt(i, c.setHex(GF.RAINBOW[i % 7])); }
+    fl.frustumCulled = false; pile.add(fl);
+    const tip = piece(pile, 'towerB', -3.7, .3, .6, .62, .62, .4); tip.rotation.z = .5; const tip2 = piece(pile, 'towerA', 3.9, -.4, .4, .6, .6, 1); tip2.rotation.z = -.62;
+    // the pieces: every part of the castle is cut into chunks that share its vertices
+    const cut = {}, chunks = geo => cut[geo.uuid] || (cut[geo.uuid] = (() => {
+      const I = geo.index.array, P = geo.attributes.position, box = new THREE.Box3().setFromBufferAttribute(P), sz = box.getSize(V()), k = 8, seeds = Array.from({ length: k }, (_, i) => V(box.min.x + sz.x * GF.fr(.1, .9), box.min.y + sz.y * (i + .5) / k, box.min.z + sz.z * GF.fr(.1, .9))), L = seeds.map(() => []), S = seeds.map(() => [0, 0, 0, 0]);
+      for (let i = 0; i < I.length; i += 3) { const x = P.getX(I[i]), y = P.getY(I[i]), z = P.getZ(I[i]); let b = 0, bd = 1e9; seeds.forEach((q, j) => { const e = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (e < bd) { bd = e; b = j; } }); L[b].push(I[i], I[i + 1], I[i + 2]); const s = S[b]; s[0] += x; s[1] += y; s[2] += z; s[3]++; }
+      return L.map((ix, j) => { if (!ix.length) return null; const q = new THREE.BufferGeometry(); for (const a in geo.attributes) q.setAttribute(a, geo.attributes[a]); q.setIndex(ix); const s = S[j]; return { q, c: V(s[0] / s[3], s[1] / s[3], s[2] / s[3]) }; }).filter(Boolean);
+    })());
+    let bits = [], wp = V(); const at = (x, y, z) => g.localToWorld(wp.set(x, y, z));
+    W.castleReset = () => { bits.forEach(b => g.remove(b.o)); bits = []; pile.visible = false; parts.forEach(p => p.visible = true); extra.forEach(p => p.visible = true); };
+    W.pileTop = () => { const x = -.4, z = .3, w = at(x, .2 + heap(x, z - .6), z); return { x: w.x, y: w.y - .5, z: w.z }; };
+    W.castleSmash = () => {
+      W.castleReset(); parts.forEach(p => p.visible = false); extra.forEach(p => p.visible = false);
+      for (const p of parts) for (const { q, c: m } of chunks(p.geometry)) {
+        const o = new THREE.Group(), k = GF.heroMesh(q, p.material); k.position.copy(m).negate(); k.frustumCulled = false; o.add(k); p.updateMatrix(); o.position.copy(m).applyMatrix4(p.matrix); o.quaternion.copy(p.quaternion); o.scale.copy(p.scale); g.add(o);
+        const dx = o.position.x, dz = o.position.z - 2.2, h = Math.hypot(dx, dz) || 1, s = GF.fr(2.5, 7); bits.push({ o, s0: o.scale.clone(), vx: dx / h * s + GF.fr(-2, 2), vz: Math.abs(dz) / h * -s * .35 + GF.fr(-1, 4.5), vy: GF.fr(5, 11) + o.position.y * .35, ax: V(GF.fr(-1, 1), GF.fr(-1, 1), GF.fr(-1, 1)).normalize(), w: GF.fr(2, 7), end: GF.fr(.9, 2.3) });
+      }
+      for (let i = 0; i < 5; i++) { const w = at(GF.fr(-4, 4), 1.5 + i * 1.3, 1); W.fx.burst(w.x, w.y, w.z, 70, { sp: 11, up: 10, size: .95, life: 1.7 }); }
+      const w0 = at(0, 0, 2); W.ring(w0.x, w0.y + .4, w0.z, 13, .8, 0xffe27a, .2); pile.visible = true; pile.scale.setScalar(.001); let was = 0; const T = 3.4;
+      GF.tween(T, (e, k) => {
+        const t = k * T, dt = t - was; was = t; const u = GF.ease.out(GF.clamp((t - .35) / 2.1, 0, 1)); pile.scale.set(.25 + .75 * u, Math.max(.001, u), .25 + .75 * u);
+        for (const b of bits) { if (b.gone) continue; b.vy -= 17 * dt; const p = b.o.position; p.x += b.vx * dt; p.y += b.vy * dt; p.z += b.vz * dt; const f = .5 + heap(p.x, p.z - .6) * u; if (p.y < f) { p.y = f; b.vy = Math.abs(b.vy) * .3; b.vx *= .6; b.vz *= .6; b.w *= .5; } b.o.rotateOnAxis(b.ax, b.w * dt); const q = GF.clamp((b.end - t) / .4 + 1, 0, 1); b.o.scale.copy(b.s0).multiplyScalar(Math.max(.001, q)); if (t > b.end && !b.pop) { b.pop = true; const w = at(p.x, p.y, p.z); W.fx.burst(w.x, w.y, w.z, 11, { sp: 4, up: 5, size: .8, life: 1.2 }); } if (q <= 0) { b.gone = true; b.o.visible = false; } }
+        for (let i = Math.random() < dt * 90 ? 2 : 0; i > 0; i--) { const w = at(GF.fr(-6, 6), GF.fr(7, 12), GF.fr(-3, 5)); W.fx.add(w.x, w.y, w.z, 0, -2, 0, 1.6, .7, GF.RAINBOW[(Math.random() * 7) | 0], 6, .4); }
+      });
+    };
+    // the finished pile keeps twinkling
+    W.twinkle = dt => { if (pile.visible && pile.scale.x > .6 && Math.random() < dt * 40) { const a = GF.fr(0, TAU), r = Math.sqrt(Math.random()) * R * .92, x = Math.cos(a) * r, z = Math.sin(a) * r, w = at(x, .35 + heap(x, z), z + .6); W.fx.add(w.x, w.y, w.z, 0, .2, 0, .5, 1.1, GF.pick([0xffffff, 0xffe9a8, 0xffc7ee, 0xbfe6ff]), 0); } };
   }
 
   function mountain(s) {
@@ -195,7 +235,7 @@
     W.far.position.x = Math.sin(W.time * .03) * 4; W.smoke.rotation.y = W.time * .08; W.smoke.position.y = Math.sin(W.time * .7) * .3;
     if (Math.random() < dt * 5) W.fx.add(-38 + GF.fr(-3, 3), 8, -9 + GF.fr(-3, 3), GF.fr(-1, 2), GF.fr(3, 7), GF.fr(-1, 2), 2, .7, 0xffa040, 1, .3);
     if (Math.random() < dt * 6) W.fx.add(GF.fr(-14, 26), GF.fr(2, 7), GF.fr(-9, 9), GF.fr(-.4, .4), -.4, 0, 2.6, .3, GF.RAINBOW[(Math.random() * 7) | 0], .1, 0);
-    W.fx.update(dt);
+    W.twinkle(dt); W.fx.update(dt);
   };
   W.render = () => W.renderer.render(W.scene, W.camera);
 }
