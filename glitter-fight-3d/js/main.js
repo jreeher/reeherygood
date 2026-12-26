@@ -59,7 +59,9 @@
     // if the device can't keep up, draw fewer pixels rather than drop frames
     if (raw < .2 && !paused) { acc = acc * .95 + raw * .05; if (acc > 1 / 42 && ++slowN > 80 && W.ratio > .8) { W.ratio = Math.max(.75, W.ratio * .82); W.renderer.setPixelRatio(W.ratio); size(); slowN = 0; acc = 1 / 60; } else if (acc < 1 / 50) slowN = 0; }
   }
-  const size = () => W.resize(Math.max(1, innerWidth), Math.max(1, innerHeight)); cv.addEventListener('webglcontextlost', e => e.preventDefault()); addEventListener('resize', () => { if (!W.renderer || !G.S) return; size(); if (G.phase === 'title') G.title(); });
+  // Measure the picture's own box, not the window: on phones the two can differ while the address bar slides or the phone turns.
+  const box = () => [Math.max(1, cv.clientWidth || innerWidth), Math.max(1, cv.clientHeight || innerHeight)], size = () => W.resize(...box()); cv.addEventListener('webglcontextlost', e => e.preventDefault()); const fit = () => { if (!W.renderer || !G.S) return; const [w, h] = box(); if (w === W.w && h === W.h) return; size(); if (G.phase === 'title') G.title(); W.render(); }; addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(cv);
+  document.addEventListener('gesturestart', e => e.preventDefault());   // no pinch zoom on iPhones: it would push the edges off the screen and stay that way in play
   GF.boot = async () => {
     await GF.loadArt();
     try { W.init(cv); } catch (e) { $('load').textContent = 'This browser could not start 3D graphics. Try Chrome, Edge, Firefox or Safari with hardware acceleration on.'; console.error(e); return; }

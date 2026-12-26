@@ -5,7 +5,7 @@
   const ui = GF.ui = {}; const v = new THREE.Vector3();
   const bg = (el, k) => { el.style.backgroundImage = k ? `url(${GF_ART[k]})` : ''; };
   document.querySelectorAll('[data-art]').forEach(e => { if (e.tagName === 'IMG') e.src = GF_ART[e.dataset.art]; else bg(e, e.dataset.art); });
-  ui.project = (x, y, z) => { v.set(x, y, z).project(W.camera); return { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight, off: v.z > 1 }; };
+  ui.project = (x, y, z) => { v.set(x, y, z).project(W.camera); return { x: (v.x * .5 + .5) * W.w, y: (-v.y * .5 + .5) * W.h, off: v.z > 1 }; };
 
   ui.hud = hurt => {
     if (lastHp !== G.maxHp) { lastHp = G.maxHp; $('hp').innerHTML = Array.from({ length: G.maxHp }, () => '<i></i>').join(''); }
@@ -30,12 +30,12 @@
   ui.buildPath = () => { $('path').innerHTML = '<em class="mt"></em>' + '<i></i>'.repeat(G.N) + '<em class="gt"></em><s id="pboss"></s>'; bg($('pboss'), 'i_smashy'); path = [...$('path').querySelectorAll('i')]; };
   const arrows = {}; const arrow = (id, x, y, z, art, show) => {
     let a = arrows[id]; if (!a) { a = arrows[id] = document.createElement('div'); a.className = 'arrow'; a.innerHTML = '<u></u><b></b>'; $('pops').appendChild(a); bg(a.lastElementChild, art); }
-    const p = show && ui.project(x, y, z), m = 34, w = innerWidth, h = innerHeight; if (!p || (p.x > -10 && p.x < w + 10 && p.y > -10 && p.y < h + 10)) { a.style.display = 'none'; return; }
+    const p = show && ui.project(x, y, z), m = 34, w = W.w, h = W.h; if (!p || (p.x > -10 && p.x < w + 10 && p.y > -10 && p.y < h + 10)) { a.style.display = 'none'; return; }
     const cx = w / 2, cy = h / 2, dx = p.x - cx, dy = p.y - cy, k = Math.min((cx - m) / Math.abs(dx || 1), (cy - m - 46) / Math.abs(dy || 1)); a.style.display = 'block'; a.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px)`; a.firstElementChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
   };
 
   ui.frame = dt => {
-    if (sayT > 0) { sayT -= dt; const S = G.S, p = ui.project(S.x, S.y + 6.4, S.z), e = $('say'); e.style.transform = `translate(${GF.clamp(p.x, 110, innerWidth - 110)}px,${GF.clamp(p.y, 96, innerHeight - 60)}px) translate(-50%,-100%)`; if (sayT <= 0) e.classList.remove('on'); }
+    if (sayT > 0) { sayT -= dt; const S = G.S, p = ui.project(S.x, S.y + 6.4, S.z), e = $('say'); e.style.transform = `translate(${GF.clamp(p.x, 110, W.w - 110)}px,${GF.clamp(p.y, 96, W.h - 60)}px) translate(-50%,-100%)`; if (sayT <= 0) e.classList.remove('on'); }
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     for (const p of pops) if (p.life > 0) { p.life -= dt; const q = ui.project(p.x, p.y + (1.1 - p.life) * 1.6, p.z); p.el.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-50%)`; p.el.style.opacity = Math.min(1, p.life * 3); }
     if (G.phase !== 'play') { for (const k in arrows) arrows[k].style.display = 'none'; return; }

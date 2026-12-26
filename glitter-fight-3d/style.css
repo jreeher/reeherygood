@@ -1,8 +1,8 @@
 :root{--ink:#2b2358;--gold:#ffc93d;--pink:#ff5fb8;--sky:#4f8dff;--cream:#fffaf0;--disp:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',sans-serif;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#a9c0ff;color:var(--ink);font:800 16px/1.4 Nunito,'Trebuchet MS',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html,body,.screen{touch-action:pan-y}html,body{margin:0;height:100%;overflow:hidden;background:#a9c0ff;color:var(--ink);font:800 16px/1.4 Nunito,'Trebuchet MS',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 #load{position:fixed;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;font:400 28px var(--disp);color:#fff;background:#8fa8f5}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .5s}@keyframes fl{0%{opacity:.75}30%{opacity:.1}45%{opacity:.5}100%{opacity:0}}
 

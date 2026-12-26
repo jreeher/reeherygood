@@ -68,7 +68,7 @@
     const q = G.players[0]; q.x = 18.7; q.z = 4.6; q.yaw = -.35;
     q.m.chain.forEach((c, k) => c.set(q.x + k * .1, 3, q.z));
     Object.assign(S, { slot: -1, x: 6.0, z: 5.0, y: 0, yaw: .5, hp: 1, busy: false, stuck: 0, hopping: false, target: undefined, spinY: 0 }); S.glitter.uG.value = 0; moods({});
-    const tall = innerWidth / innerHeight < .95; if (tall) { S.x = 9.7; S.z = .5; q.x = 15.4; q.z = 6; }
+    const tall = W.w / W.h < .95; if (tall) { S.x = 9.7; S.z = .5; q.x = 15.4; q.z = 6; }
     (tall ? [] : ['arrow', 'unicorn', 'tornado']).forEach((k, i) => { const v = GF.makeTile(k, k), x = 9.2 + i * 3.1, z = [1.4, .2, 1.4][i]; v.root.scale.setScalar(.62); v.root.position.set(x, GF.groundY(x, z) + 1.1, z); v.root.rotation.set(.8, [.25, 0, -.25][i], 0); v.card.rotation.x = Math.PI; tmpObj(v.root); v.root.userData.bob = i; });
   };
   const moods = o => { G.mood = Object.assign({ move: 0, raise: 0, giggle: 0, dance: 0, flail: 0, roar: 0, sit: 0 }, o); };
@@ -504,6 +504,9 @@
     const L = G.players.filter(p => p.active); let x = 0, z = 0; L.forEach(p => { x += p.x; z += p.z; }); x /= L.length; z /= L.length;
     if (L.length > 1) { const dx = Math.abs(L[0].x - L[1].x), dz = Math.abs(L[0].z - L[1].z); dist = Math.max(dist, (dx + 9) / (.8 * Math.min(1.9, a)), dz * 1.2 + 16); }
     if (G.lookS > 0) G.lookS -= dt; const pull = G.phase === 'win' || G.phase === 'lose' ? .85 : G.lookS > 0 ? .42 : .12; x = lerp(x, S.x, pull); z = lerp(z, S.z, pull * .7);
-    const lim = clamp(17.5 - (dist - 23.6) * .5, 3, 20); foc.set(clamp(x, -lim, lim + 2.5), 0, clamp(z * .75, -3.5, 4)); if (G.phase === 'win' || G.phase === 'lose') { foc.set(S.x, 1.6, S.z); dist = G.phase === 'win' ? (wide ? 15 : 24) : dist * .8; } W.updateCamera(dt, foc, dist);
+    // How far the camera may slide sideways: on a narrow (phone) screen, far enough to show both ends of the island. Then it never lets a player leave the picture.
+    const lim = clamp(17.5 - (dist - 23.6) * .5, 3, 20), fz = clamp(z * .75, -3.5, 4), half = W.halfWidth(Math.min(dist, W.dist || dist), 0); let fx = clamp(x, -Math.max(lim, 26.5 - half), Math.max(lim + 2.5, 28 - half));
+    for (const p of L) { const h = W.halfWidth(Math.min(dist, W.dist || dist), p.z - fz), room = Math.max(h * .3, h - 4.6); fx = clamp(fx, p.x - room, p.x + room); }
+    foc.set(fx, 0, fz); if (G.phase === 'win' || G.phase === 'lose') { foc.set(S.x, 1.6, S.z); dist = G.phase === 'win' ? (wide ? 15 : 24) : dist * .8; } W.updateCamera(dt, foc, dist);
   }
 }

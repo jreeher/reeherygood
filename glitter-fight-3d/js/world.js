@@ -173,6 +173,9 @@
 
   W.resize = (w, h) => { W.w = w; W.h = h; W.renderer.setSize(w, h, false); W.camera.aspect = w / h; W.camera.updateProjectionMatrix(); W.fx.mat.uniforms.px.value = h * W.renderer.getPixelRatio() * .5; };
 
+  // half the width of ground in the picture, dz in front of the point the camera looks at, from dist away
+  W.halfWidth = (dist, dz) => { const d = dist * .74; return (d * (d - .4) + (d - dz) * d) / Math.hypot(d - .4, d) * Math.tan(W.camera.fov * Math.PI / 360) * W.w / W.h; };
+
   // focus: where to look; dist: how far back. The camera keeps one heading, so left is always left.
   W.updateCamera = (dt, focus, dist, snap) => {
     const k = snap ? 1 : 1 - Math.exp(-5.5 * dt), c = W.camera;
