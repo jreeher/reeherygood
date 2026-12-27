@@ -232,7 +232,33 @@
     m.springs.step(m.root, dt, t, w * .6);
     m.gem.material.opacity = .4 + Math.sin(t * 4) * .12 + (st.air ? .3 : 0);
   }
+  // Which King to use: 'meshy' (Jordan's own sculpt) or 'sculpt' (the one built in code)
+  GF.KING = 'meshy';
+  const KS = 1.6;
+  function makeMeshyKing() {
+    const root = group(), body = group(); root.add(body); const mat = GF.hero({ sheen: .14, rim: .45, lift: .24, env: .8, art: GF.imgTex('t_king'), side: THREE.DoubleSide });
+    const { mesh: sk, bones } = GF.rig('king', mat); sk.scale.setScalar(KS); sk.position.set(-.03 * KS, .893 * KS, -.12 * KS); sk.castShadow = sk.receiveShadow = true; body.add(sk);
+    const gem = GF.glow(0xbfe6ff, .9, .4); gem.position.set(.12, -.16, .06); bones.handL.add(gem); gem.scale.setScalar(.42); const cg = GF.glow(0xffe0f4, .55, .28); cg.position.set(0, .33, .1); bones.head.add(cg);
+    const at = {}; GF_RIG.king.bones.forEach(b => at[b[0]] = V(b[2], b[3], b[4])); const ends = { capeB: [.03, -.8, -.5], tipR: [-.93, -.5, 0], tipL: [.96, -.5, 0], robeR: [-.26, -.6, .2], robeL: [.33, -.6, .2] };
+    const sp = (k, next, ...o) => [bones[k], (next ? at[next].clone() : V(...ends[k])).sub(at[k]), ...o];   // spring, drag, gravity, breeze
+    const springs = GF.springs([sp('capeC', 'capeM', 260, 9, 0, .4), sp('capeM', 'capeB', 180, 6.5, .2, 1), sp('capeB', null, 115, 4.8, .5, 1.7), sp('capeR', 'tipR', 150, 5.5, .4, 1.3), sp('tipR', null, 100, 4.2, .6, 2), sp('capeL', 'tipL', 150, 5.5, .4, 1.3), sp('tipL', null, 100, 4.2, .6, 2), sp('robeR', null, 260, 8, 0, .5), sp('robeL', null, 260, 8, 0, .5)]);
+    return { root, body, bones, springs, gem, hair: group(), chain: [], king: true, meshy: true, phase: 0, wind: 0, lift: 0, cheer: 0 };
+  }
+  function poseMeshyKing(m, dt, t, st) {
+    const b = m.bones, D = GF.damp, set = (k, x = 0, y = 0, z = 0) => b[k].rotation.set(x, y, z); m.phase += dt * (5 + st.speed * 9.4);
+    const s = Math.sin(m.phase), c = Math.cos(m.phase), r = st.speed * (st.air ? 0 : 1), w = m.wind = D(m.wind, st.speed + (st.air < 0 ? .3 : 0), 5, dt), up = m.up = D(m.up || 0, st.air > 0 ? 1 : 0, 11, dt), dn = m.lift = D(m.lift, st.air < 0 ? 1 : 0, 12, dt), ch = m.cheer = D(m.cheer, st.cheer ? 1 : 0, 6, dt), idle = Math.sin(t * 1.8), W = (f, p, a) => Math.sin(t * f - p) * a;
+    m.body.position.y = Math.abs(c) * .1 * r + (st.cheer ? Math.abs(Math.sin(t * 6)) * .1 : 0); m.body.rotation.x = r * .17 + dn * .16 - up * .08 + (st.stun ? Math.sin(t * 16) * .12 : 0); m.body.rotation.z = -s * .045 * r + (st.stun ? Math.cos(t * 13) * .16 : 0);
+    set('hips', 0, s * .09 * r, idle * .008 * (1 - r)); set('chest', idle * .018, -s * .14 * r, 0); set('head', -r * .1 + idle * .012, s * .05 * r + Math.sin(t * .6) * .12 * (1 - r), st.stun ? Math.sin(t * 9) * .2 : Math.sin(t * .8) * .02);
+    // fists on his hips at rest; he throws his arms out in a jump and lifts his sword when they win
+    set('armR', s * .16 * r - ch * .12, 0, -up * .22 - ch * .3); set('foreR', -r * .15 - ch * .2, 0, -up * 1.25 + ch * (1.9 + W(11, 0, .15)) + idle * .015); set('handR', 0, 0, ch * .3);
+    set('armL', -s * .16 * r - ch * .12, 0, up * .22 + ch * .3); set('foreL', -r * .12 - dn * .25, 0, up * 1.1 - ch * (1.85 + W(11, 1, .12)) + idle * .015); set('handL', s * .07 * r + dn * .2 - ch * .15, 0, -dn * .42 - ch * 1.2 + up * .2);
+    set('legR', -s * .55 * r - up * .5 - dn * .15); set('legL', s * .55 * r - up * .15 - dn * .3); set('shinR', Math.max(0, -c) * .85 * r + up * .7 + dn * .25); set('shinL', Math.max(0, c) * .85 * r + up * .35 + dn * .45);
+    set('robeR', -s * .2 * r - up * .3 + dn * .1, 0, -dn * .22 - Math.abs(s) * .06 * r); set('robeL', s * .2 * r - up * .2 + dn * .1, 0, dn * .22 + Math.abs(s) * .06 * r);
+    set('capeC', w * .05 + dn * .15); set('capeM', w * .2 + dn * .35); set('capeB', w * .24 + dn * .45); set('capeR', w * .12 + dn * .25, 0, -dn * .4 - up * .12); set('capeL', w * .12 + dn * .25, 0, dn * .4 + up * .12); set('tipR', w * .1, 0, -dn * .3); set('tipL', w * .1, 0, dn * .3);
+    m.springs.step(m.root, dt, t, w * .6); m.gem.material.opacity = .35 + Math.sin(t * 4) * .1 + ch * .4;
+  }
   GF.makeRoyal = king => {
+    if (king && GF.KING === 'meshy' && window.GF_RIG && GF_RIG.king) return makeMeshyKing();
     if (!king && GF.QUEEN === 'meshy' && window.GF_RIG && GF_RIG.queen) return makeMeshyQueen();
     const root = group(), body = group(); root.add(body); const off = { value: new THREE.Vector2(0, .25) }, tint = { value: new THREE.Vector4(1, 1, 1, 0) };
     const mat = GF.hero({ sheen: .5, rim: .75, lift: .13, tint }), hmat = GF.hero({ sheen: .14, rim: .7, lift: .2, tint, decal: { tex: paintFace(!!king), rect: new THREE.Vector4(-.26, -.32, .52, .52), off } });
@@ -261,7 +287,7 @@
   const tmp = V(), side = V(), dirv = V(), prev = V(), up = V(), cp = V(), A = V(), B = V();
   // st: {speed 0..1, air: -1 slam .. 1 rise, y, stun, cheer}
   GF.poseRoyal = (m, dt, t, st) => {
-    if (m.meshy) return poseMeshy(m, dt, t, st);
+    if (m.meshy) return m.king ? poseMeshyKing(m, dt, t, st) : poseMeshy(m, dt, t, st);
     m.phase += dt * (5 + st.speed * 11);
     const s = Math.sin(m.phase), r = st.speed * (st.air ? 0 : 1), D = GF.damp, idle = Math.sin(t * 2.2);
     m.body.position.y = Math.abs(Math.cos(m.phase)) * .11 * r - .03 * r;
