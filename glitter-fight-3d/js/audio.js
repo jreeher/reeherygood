@@ -1,7 +1,13 @@
-// All sound is made in code with Web Audio: effects plus a small looping tune that speeds up as Smashy gets closer.
+// Effects are made in code with Web Audio. The music is a real orchestra: Grieg's "In the Hall of the Mountain King", played by the
+// Czech National Symphony Orchestra for Musopen, who released the recording into the public domain (no license or credit needed).
+// It streams from Wikimedia Commons. If it can't be reached, the tune written in code further down plays instead.
 'use strict';
 {
   const GF = window.GF; let ac = null, master, music, fxBus, noiseBuf, muted = false, timer = null, beat = 0, nextT = 0;
+  const TRACK = { url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bb/Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg/Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg.mp3', from: 49.1, to: 151.6 };
+  // The recording goes from a whisper to a roar, so the quiet part is lifted to stay audible under the effects: [second, volume]
+  const LIFT = [[48, 2.1], [70, 1.9], [80, 1.45], [90, 1], [97, .75], [101, .5], [152, .5]];
+  let song = null, songBus = null, songBad = typeof Audio === 'undefined', wait = 0;
   try { muted = localStorage.getItem('gf3d-mute') === '1'; } catch (e) { }
   const A = GF.audio = {
     get muted() { return muted; },
@@ -15,9 +21,32 @@
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       if (ac.resume) ac.resume().catch(() => { });
     },
-    music(on) { clearInterval(timer); timer = null; if (!on || !ac) return; beat = 0; nextT = ac.currentTime + .1; timer = setInterval(tick, 90); },
-    suspend(p) { if (ac) (p ? ac.suspend() : ac.resume()).catch(() => { }); }
+    music(on) {
+      clearInterval(timer); timer = null; if (song) song.pause(); if (!on || !ac) return; beat = 0; nextT = ac.currentTime + .1; wait = 0;
+      if (!songBad) startSong(); timer = setInterval(() => songBad ? tick() : songTick(), 90);
+    },
+    suspend(p) { if (!ac) return; (p ? ac.suspend() : ac.resume()).catch(() => { }); if (song && !songBad && timer) p ? song.pause() : playSong(); }
   };
+  const giveUp = () => { if (songBad) return; songBad = true; if (song) song.pause(); if (ac) nextT = ac.currentTime + .1; };
+  const playSong = () => { const p = song.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'AbortError') giveUp(); }); };
+  function startSong() {
+    try {
+      if (!song) {
+        song = new Audio(); song.crossOrigin = 'anonymous'; song.preload = 'auto'; song.addEventListener('error', giveUp); song.src = TRACK.url;
+        songBus = ac.createGain(); songBus.gain.value = 0; ac.createMediaElementSource(song).connect(songBus); songBus.connect(master);
+      }
+      songBus.gain.cancelScheduledValues(ac.currentTime); songBus.gain.setValueAtTime(0, ac.currentTime); song.currentTime = TRACK.from; playSong();
+    } catch (e) { giveUp(); }
+  }
+  const lift = s => { for (let i = 1; i < LIFT.length; i++) if (s < LIFT[i][0]) { const [a, u] = LIFT[i - 1], [b, v] = LIFT[i]; return u + (v - u) * Math.max(0, (s - a) / (b - a)); } return LIFT[LIFT.length - 1][1]; };
+  function songTick() {
+    if (!ac || ac.state !== 'running') return; const s = song.currentTime;
+    if (song.readyState < 3) { if ((wait += .09) > 8) giveUp(); return; } wait = 0;   // still loading
+    if (s >= TRACK.to || song.ended) { songBus.gain.setValueAtTime(0, ac.currentTime); song.currentTime = TRACK.from; if (song.paused) playSong(); return; }
+    songBus.gain.setTargetAtTime(s < TRACK.from - 1 ? 0 : lift(s) * (GF.G.phase === 'title' ? .6 : 1), ac.currentTime, .12);
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!song || songBad || !timer) return; if (document.hidden) song.pause(); else if (ac.state === 'running') playSong(); });   // no music from a tab nobody is looking at
+  A.song = () => ({ on: !!song && !song.paused && !songBad, at: song && song.currentTime, bad: songBad, vol: songBus && songBus.gain.value });
   const env = (t, v, a, d, out) => { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(out || fxBus); return g; };
   function tone(f, d, o = {}) { const { type = 'sine', v = .25, to, at = 0, a = .006, out } = o, t = ac.currentTime + at, s = ac.createOscillator(); s.type = type; s.frequency.setValueAtTime(f, t); if (to) s.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); s.connect(env(t, v, a, d, out)); s.start(t); s.stop(t + d + a + .05); }
   function noise(d, o = {}) { const { f = 1200, to, q = .8, v = .25, at = 0, type = 'lowpass', a = .004, out } = o, t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = noiseBuf; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); s.connect(b); b.connect(env(t, v, a, d, out)); s.start(t, Math.random() * .5); s.stop(t + d + .1); }
