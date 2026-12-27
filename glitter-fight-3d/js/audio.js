@@ -36,15 +36,46 @@
   };
   const last = {};
   GF.snd = (n, a) => { if (!ac || muted || ac.state !== 'running' || !FX[n]) return; const t = ac.currentTime; if (t - (last[n] || 0) < .03) return; last[n] = t; try { FX[n](a); } catch (e) { } };
-  // tune: four chords, a plucked melody and a soft beat
-  const CH = [[60, 64, 67, 71], [57, 60, 64, 67], [65, 69, 72, 76], [55, 59, 62, 67]], MEL = [76, 0, 79, 0, 83, 0, 79, 76, 0, 72, 0, 76, 74, 0, 0, 0, 76, 0, 79, 0, 84, 0, 83, 79, 0, 81, 0, 79, 76, 0, 74, 0];
+  // ---------- the tune: an original adventure theme in D minor, 24 bars that build from horns and marching strings to the full orchestra ----------
+  const CH = { Dm: [38, 62, 65, 69], Bb: [34, 58, 62, 65], C: [36, 60, 64, 67], Gm: [31, 58, 62, 67], F: [41, 60, 65, 69], A: [33, 61, 64, 69], Eb: [39, 58, 63, 67], D: [38, 62, 66, 69] };   // bass, then the chord
+  const BARS = 'Dm Bb C Dm Gm Bb C A F C Gm Bb F C Eb A Dm Bb F C Gm Bb C D'.split(' ');
+  // the melody, one bar to a string: note:length, in sixteenths
+  const MEL = ['62:4 69:6 67:2 65:4', '70:6 69:2 65:4 62:4', '64:4 67:4 72:6 70:2', '69:12 0:4', '70:4 74:6 72:2 70:4', '69:4 70:2 72:2 74:4 77:4', '76:6 72:2 67:4 72:4', '73:12 69:2 71:2',
+    '72:6 77:6 76:2 74:2', '76:4 72:4 67:8', '70:6 74:6 72:2 70:2', '74:4 77:4 74:4 70:4', '69:4 72:4 77:8', '79:6 77:2 76:4 72:4', '75:6 79:6 77:2 75:2', '76:8 73:4 69:4',
+    '74:4 81:6 79:2 77:4', '82:6 81:2 77:4 74:4', '77:4 81:4 84:6 82:2', '79:12 76:4', '82:4 79:4 74:4 79:4', '77:4 82:6 81:2 79:4', '76:4 79:4 84:8', '78:4 81:4 86:8'].map(b => { const o = {}; let q = 0; b.split(' ').forEach(x => { const [n, l] = x.split(':').map(Number); if (n) o[q] = [n, l]; q += l; }); return o; });
+  let hall = null;
+  function room() {   // a big hall for the orchestra to ring in
+    if (hall || !ac.createConvolver) return; const n = Math.floor(ac.sampleRate * 2.2), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.75 - .5 * k); d[i] = lp * Math.pow(1 - k, 3.2); } }
+    hall = ac.createConvolver(); hall.buffer = b; const w = ac.createGain(); w.gain.value = .55; music.connect(hall); hall.connect(w); w.connect(master);
+  }
+  // one held note: detuned waves through a filter that opens and settles
+  function voice(n, t, len, { v = .1, w = ['sawtooth', 'sawtooth'], det = 7, a = .03, r = .16, f0 = 500, f1 = 1500, f2 = 1000, vib = 0 } = {}) {
+    const g = ac.createGain(), b = ac.createBiquadFilter(), e = t + Math.max(a + .02, len), fr = N(n); b.type = 'lowpass'; b.Q.value = .6; b.frequency.automationRate = 'k-rate';   // cheaper on phones
+    b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + a * 1.6); b.frequency.setTargetAtTime(f2, t + a * 1.6, .25);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(v * .72, t + a, .3); g.gain.setTargetAtTime(.0001, e, r / 3); b.connect(g); g.connect(music);
+    let l = null; if (vib && len > .4) { l = ac.createOscillator(); l.frequency.setValueAtTime(5.4, t); const lg = ac.createGain(); lg.gain.setValueAtTime(.0001, t); lg.gain.exponentialRampToValueAtTime(fr * vib, t + .45); l.connect(lg); l.lg = lg; l.start(t); l.stop(e + r + .1); }
+    w.forEach((ty, i) => { const s = ac.createOscillator(); s.type = ty; s.frequency.setValueAtTime(fr * Math.pow(2, (i - (w.length - 1) / 2) * det / 1200), t); if (l) l.lg.connect(s.frequency); s.connect(b); s.start(t); s.stop(e + r + .1); });
+  }
+  const horn = (n, t, l, v = .15) => voice(n, t, l * .92, { v, a: .045, r: .2, f0: 420, f1: 3000, f2: 1800, det: 9 }), strings = (n, t, l, v = .05, a = .14) => voice(n, t, l, { v, a, r: .35, f0: 700, f1: 1700, f2: 1500, det: 13 }), violin = (n, t, l, v = .1) => voice(n, t, l * .96, { v, a: .06, r: .2, f0: 1200, f1: 4600, f2: 3800, det: 10, vib: .006 }), flute = (n, t, l, v = .16) => voice(n, t, l * .94, { v, w: ['triangle', 'sine'], a: .05, r: .2, f0: 1200, f1: 3200, f2: 2600, det: 3, vib: .007 }), low = (n, t, l, v) => voice(n, t, l, { v, a: .012, r: .07, f0: 700, f1: 2400, f2: 1000, det: 11 });
+  const drum = (n, at, v) => { tone(N(n) * 1.25, .5, { to: N(n) * .96, v, at, out: music, type: 'sine' }); noise(.05, { f: 500, v: v * .3, at, out: music }); }, snare = (at, v) => { noise(.11, { f: 2100, q: .7, v, at, type: 'bandpass', out: music }); }, crash = at => noise(2, { f: 5200, q: .5, v: .13, at, type: 'highpass', a: .01, out: music });
+  const SNARE = { 0: 1, 4: .55, 6: .4, 7: .4, 8: .9, 12: .6, 14: .45, 15: .55 };
   function tick() {
-    if (!ac || ac.state !== 'running') return; if (nextT < ac.currentTime - .5) nextT = ac.currentTime + .05; const G = GF.G, dgr = G.phase === 'play' ? Math.max(0, G.S.slot / G.N) : 0;
+    if (!ac || ac.state !== 'running') return; room(); if (nextT < ac.currentTime - .5) nextT = ac.currentTime + .05; const G = GF.G, calm = G.phase === 'title', dgr = G.phase === 'play' ? Math.max(0, G.S.slot / G.N) : 0;
     while (nextT < ac.currentTime + .25) {
-      const at = nextT - ac.currentTime, c = CH[Math.floor(beat / 8) % 4], i = beat % 32, o = { out: music, at: Math.max(0, at) };
-      if (beat % 8 === 0) c.forEach(n => tone(N(n), 1.5, { ...o, v: .09, a: .12, type: 'triangle' })); if (beat % 4 === 0) tone(N(c[0] - 24 + (beat % 8 ? 7 : 0)), .34, { ...o, v: .5, type: 'triangle' });
-      if (MEL[i] && (G.phase !== 'title' || beat % 64 < 32)) tone(N(MEL[i]), .32, { ...o, v: .3, type: 'triangle' }); if (beat % 2) noise(.035, { ...o, f: 7000, type: 'highpass', v: .09 }); if (dgr > .5 && beat % 2 === 0) tone(110, .1, { ...o, to: 45, v: .6 }); if (dgr > .75) tone(N(c[(beat) % 4] + 12), .1, { ...o, v: .13, type: 'square' });
-      beat++; nextT += 60 / (108 + dgr * 46) / 2;
+      const t = Math.max(ac.currentTime, nextT), at = t - ac.currentTime, s16 = 60 / (122 + dgr * 38) / 4, bar = Math.floor(beat / 16) % 24, q = beat % 16, part = Math.floor(bar / 8), c = CH[BARS[bar]], full = part === 2, m = MEL[bar][q], sing = part === 1;
+      if (q === 0) { music.gain.setTargetAtTime(calm ? .2 : [.2, .22, .28][part], t, .25); for (const n of c.slice(1)) { strings(n, t, 15.5 * s16, .045); if (full && !calm) voice(n + 12, t, 15.5 * s16, { v: .03, w: ['sawtooth'], a: .25, r: .35, f0: 900, f1: 2600, f2: 2200 }); } if (!calm && bar % 8 === 0) crash(at); }
+      if (q % 8 === 0) voice(c[0] + (c[0] < 34 ? 12 : 0), t, 7 * s16, { v: calm ? .1 : .17, w: ['triangle', 'sawtooth'], a: .02, r: .12, f0: 200, f1: 520, f2: 320, det: 4 });
+      // the melody: horns, then a flute over the harp, then horns and violins together with a second horn below
+      if (m) { const [n, l] = m, d = l * s16; if (calm || sing) { flute(n, t, d, calm ? .11 : .17); if (sing && !calm) violin(n, t, d, .045); } else if (!full) { horn(n, t, d, .17); horn(n - 12, t, d, .08); } else { horn(n - 12, t, d, .16); violin(n, t, d, .125); if (l >= 4) { const under = [...c.slice(1), ...c.slice(1).map(x => x + 12)].filter(x => x <= n - 15); if (under.length) horn(Math.max(...under), t, d, .08); } } }
+      if (calm || sing) { if (q % 2 === 0) { const L = [c[1], c[2], c[3], c[1] + 12, c[2] + 12, c[1] + 12, c[3], c[2]]; tone(N(L[q / 2]), .55, { type: 'triangle', v: calm ? .1 : .13, at, out: music }); } }
+      if (!calm) {
+        if (!sing ? q % 4 !== 1 : q % 8 === 0 || q % 8 === 6) low(c[0] + 12 + [0, 0, 7, 12][q >> 2] - (c[0] > 38 ? 12 : 0), t, s16 * .55, q % 4 === 0 ? .13 : .085);   // galloping low strings
+        if (q % 8 === 0 && (!sing || bar % 2 === 0)) drum(38 + ((c[0] - 38 + 24) % 12), at, q ? .26 : .36); if (bar % 8 === 7 && q >= 8) drum(45, at, .1 + (q - 8) * .045);   // timpani, with a roll into each part
+        if ((bar >= 4 && !sing) || (sing && bar >= 14)) { const v = SNARE[q]; if (v) snare(at, v * (full ? .3 : .2)); }
+        if (dgr > .5 && q % 4 === 2) drum(38, at, .24); if (dgr > .75) voice(c[1 + (beat % 3)] + 24, t, s16 * .7, { v: .03, a: .01, r: .06, f0: 1500, f1: 3800, f2: 3000 });
+      }
+      beat++; nextT += s16;
     }
   }
+  A.tick = tick;
 }
