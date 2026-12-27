@@ -1,12 +1,12 @@
-// Effects are made in code with Web Audio. The music is a real orchestra: Grieg's "In the Hall of the Mountain King", played by the
-// Czech National Symphony Orchestra for Musopen, who released the recording into the public domain (no license or credit needed).
+// Effects are made in code with Web Audio. The music is a real orchestra: Rimsky-Korsakov's "Russian Easter Festival Overture",
+// recorded by the Musopen Symphony (Czech National Symphony Orchestra) and released into the public domain (no license or credit needed).
 // It streams from Wikimedia Commons. If it can't be reached, the tune written in code further down plays instead.
 'use strict';
 {
   const GF = window.GF; let ac = null, master, music, fxBus, noiseBuf, muted = false, timer = null, beat = 0, nextT = 0;
-  const TRACK = { url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bb/Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg/Musopen_-_In_the_Hall_Of_The_Mountain_King.ogg.mp3', from: 49.1, to: 151.6 };
-  // The recording goes from a whisper to a roar, so the quiet part is lifted to stay audible under the effects: [second, volume]
-  const LIFT = [[48, 2.1], [70, 1.9], [80, 1.45], [90, 1], [97, .75], [101, .5], [152, .5]];
+  const FILE = 'Rimsky_Korsakov_-_Russian_Easter_Festival_Overture%2C_Op._36_%28Musopen_Symphony%29.flac', TRACK = { url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/2/21/' + FILE + '/' + FILE, from: 562.6, to: 700.4, fade: .3 };   // a chase for the whole orchestra, from one silence to the next
+  // The first few seconds are quiet, so they are lifted to stay audible under the effects: [second, volume]
+  const LIFT = [[562, 1.7], [567, 1.5], [570, .7], [701, .7]];
   let song = null, songBus = null, songBad = typeof Audio === 'undefined', wait = 0;
   try { muted = localStorage.getItem('gf3d-mute') === '1'; } catch (e) { }
   const A = GF.audio = {
@@ -32,7 +32,8 @@
   function startSong() {
     try {
       if (!song) {
-        song = new Audio(); song.crossOrigin = 'anonymous'; song.preload = 'auto'; song.addEventListener('error', giveUp); song.src = TRACK.url;
+        song = new Audio(); song.crossOrigin = 'anonymous'; song.preload = 'auto'; song.addEventListener('error', giveUp); 
+        if (song.canPlayType('audio/ogg; codecs="vorbis"')) song.src = TRACK.url + '.ogg'; else { song.src = TRACK.url + '.mp3'; TRACK.fade = 1.5; }   // jumps in the MP3 land a few seconds off, so its loop needs a longer fade
         songBus = ac.createGain(); songBus.gain.value = 0; ac.createMediaElementSource(song).connect(songBus); songBus.connect(master);
       }
       songBus.gain.cancelScheduledValues(ac.currentTime); songBus.gain.setValueAtTime(0, ac.currentTime); song.currentTime = TRACK.from; playSong();
@@ -43,7 +44,7 @@
     if (!ac || ac.state !== 'running') return; const s = song.currentTime;
     if (song.readyState < 3) { if ((wait += .09) > 8) giveUp(); return; } wait = 0;   // still loading
     if (s >= TRACK.to || song.ended) { songBus.gain.setValueAtTime(0, ac.currentTime); song.currentTime = TRACK.from; if (song.paused) playSong(); return; }
-    songBus.gain.setTargetAtTime(s < TRACK.from - 1 ? 0 : lift(s) * (GF.G.phase === 'title' ? .6 : 1), ac.currentTime, .12);
+    songBus.gain.setTargetAtTime(s < TRACK.from - 1 || s > TRACK.to - TRACK.fade ? 0 : lift(s) * (GF.G.phase === 'title' ? .6 : 1), ac.currentTime, .12);
   }
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!song || songBad || !timer) return; if (document.hidden) song.pause(); else if (ac.state === 'running') playSong(); });   // no music from a tab nobody is looking at
   A.song = () => ({ on: !!song && !song.paused && !songBad, at: song && song.currentTime, bad: songBad, vol: songBus && songBus.gain.value });
