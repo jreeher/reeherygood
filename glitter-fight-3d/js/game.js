@@ -3,10 +3,11 @@
 {
   const GF = window.GF, W = GF.world, V = GF.V, { rnd, rr, pick, clamp, lerp, after, tween, ease, TAU } = GF;
 
-  // Every level has the same 24 tiles and 12 health, and Medium and up share the same tricks. What sets them apart is march: seconds between Smashy's jumps (he strolls faster too).
-  const BASE = { hp: 12, minSpeed: 4.6, minions: [1, 2, 2], rocks: [1, 2, 3], shields: 0, charge: 2, peek: 0, acts: { minion: 4, rocks: 3, shorten: 2, charge: 2, quake: 2 } };
+  // To win, clear the board: Smashy's health is exactly what the dealt pairs hit for (see deal). Easy has 12 tiles, the others 24.
+  // march sets how hard Medium, Hard and Ultra are: seconds between Smashy's jumps (he strolls faster too).
+  const BASE = { minSpeed: 4.6, minions: [1, 2, 2], rocks: [1, 2, 3], shields: 0, charge: 2, peek: 0, acts: { minion: 4, rocks: 3, shorten: 2, charge: 2, quake: 2 } };
   GF.MODES = {
-    easy: { ...BASE, name: 'Easy', march: 9.5, shields: 1, peek: 4.4, minSpeed: 3.5, minions: [1, 1, 2], rocks: [1, 2, 2], charge: 1, acts: { minion: 4, rocks: 3, shorten: 1, taunt: 2, charge: 1 } },   // gentler, for the youngest
+    easy: { ...BASE, name: 'Easy', tiles: ['arrow', 'cannon', 'rainbow', 'unicorn', 'cloudy', 'tornado'], march: 9.5, shields: 1, peek: 4.4, minSpeed: 3.5, minions: [1, 1, 2], rocks: [1, 2, 2], charge: 1, acts: { minion: 4, rocks: 3, shorten: 1, taunt: 2, charge: 1 } },   // gentler, for the youngest
     medium: { ...BASE, name: 'Medium', march: 6.5 },
     hard: { ...BASE, name: 'Hard', march: 4 },
     ultra: { ...BASE, name: 'Ultra Smash', march: 2.6 }
@@ -63,7 +64,7 @@
 
   G.title = () => {
     clearBoard(); G.phase = 'title'; G.smashed = false; G.t = 0;
-    layout('medium'); W.dots.count = 0;
+    layout(); W.dots.count = 0;
     G.players.forEach((p, i) => { p.active = i === 0; resetPlayer(p, i); });
     const q = G.players[0]; q.x = 18.7; q.z = 4.6; q.yaw = -.35;
     q.m.chain.forEach((c, k) => c.set(q.x + k * .1, 3, q.z));
@@ -74,8 +75,8 @@
   const moods = o => { G.mood = Object.assign({ move: 0, raise: 0, giggle: 0, dance: 0, flail: 0, roar: 0, sit: 0 }, o); };
   const mood = (k, v) => { G.mood[k] = v; };
 
-  function layout() {   // always 24 tiles
-    const cols = 8, rows = [5.35, 0, -5.35], n = rows.length, gap = 35.7 / (cols - 1);
+  function layout(small) {   // three rows of 8, or two rows of 6 on Easy
+    const cols = small ? 6 : 8, rows = small ? [2.9, -2.9] : [5.35, 0, -5.35], n = rows.length, gap = 35.7 / (cols - 1);
     G.slots = [];
     for (let c = 0; c < cols; c++) for (let r = 0; r < n; r++) {
       const k = c % 2 ? n - 1 - r : r, x = -17.6 + c * gap + Math.sin(k * 2.1 + c) * .18, z = rows[k] + Math.sin(c * 1.7) * .4;
@@ -86,10 +87,10 @@
   const slotPos = i => i < 0 ? { x: GF.PEAK.x, z: GF.PEAK.z, y: GF.groundY(GF.PEAK.x, GF.PEAK.z) } : i > G.N ? { x: GF.CASTLE.x + .4, z: GF.CASTLE.z, y: GF.groundY(27.5, 0) } : G.slots[i];
 
   G.start = (mode, two) => {
-    clearBoard(); layout(); const M = G.M = GF.MODES[mode]; G.mode = mode; G.bestKey = mode; G.two = !!two;
+    clearBoard(); const M = G.M = GF.MODES[mode]; layout(!!M.tiles); G.mode = mode; G.bestKey = mode; G.two = !!two;
     W.setRoute([slotPos(-1), ...G.slots]);
     deal();
-    Object.assign(G, { phase: 'intro', smashed: false, t: 0, time: 0, hp: M.hp, maxHp: M.hp, shields: M.shields, meter: 0, gemT: 2, nextAct: 'minion', lastAct: '', acts: 0, actionT: R.firstAction, tele: false, slow: 1, slowT: 0, lookS: 0, lockT: 0, stats: { flips: 0, matches: 0, squash: 0, home: 0, gate: false, rocks: 0, tickles: 0 }});
+    Object.assign(G, { phase: 'intro', smashed: false, t: 0, time: 0, shields: M.shields, meter: 0, gemT: 2, nextAct: 'minion', lastAct: '', acts: 0, actionT: R.firstAction, tele: false, slow: 1, slowT: 0, lookS: 0, lockT: 0, stats: { flips: 0, matches: 0, squash: 0, home: 0, gate: false, rocks: 0, tickles: 0 }});
     G.players.forEach((p, i) => { p.active = i === 0 || G.two; resetPlayer(p, i); });
     const s = slotPos(-1); Object.assign(S, { slot: -1, x: s.x, z: s.z, y: s.y, yaw: Math.PI / 2, marchT: M.march * .8, busy: false, stuck: 0, tickle: 0, tickleCd: 0, hopping: false, target: undefined, want: undefined, spinY: 0, mv: null }); S.glitter.uG.value = 0; moods({});
     shieldsUi(); ui().hud(); snd('start');
@@ -99,9 +100,9 @@
     if (M.peek) { after(4.1, () => { ui().toast('Peek! Remember where things are', 3); G.tiles.forEach((t, i) => after(i * .03, () => peek(t, M.peek))); }); }
     after(dur, () => { G.phase = 'play'; ui().toast('Go!', 1); snd('go'); });
   };
-  // One shuffled deck, dealt once: 12 pairs that hold 15 hits in all, so there is always enough to beat his 12 health.
+  // One shuffled deck, dealt once. His health is the sum of what its pairs hit for, so clearing every tile is what beats him.
   function deal() {
-    const deck = []; ALL.forEach(t => { if (t === 'royals') deck.push(['royals', 'queen'], ['royals', 'king']); else deck.push([t, t], [t, t]); });
+    const deck = [], kinds = G.M.tiles || ALL; G.hp = G.maxHp = kinds.reduce((n, t) => n + GF.POWERS[t].dmg, 0); kinds.forEach(t => { if (t === 'royals') deck.push(['royals', 'queen'], ['royals', 'king']); else deck.push([t, t], [t, t]); });
     const cards = GF.shuffle(deck);
     cards.forEach(([type, art], i) => {
       const v = GF.makeTile(type, art), n = i, s = G.slots[n], t = { type, art, slot: n, v, x: s.x, z: s.z, y: s.y, up: false, a: 0, matched: false, rock: null, peek: 0, frozen: false, lift: 30, seen: 0 };
@@ -178,14 +179,14 @@
     if (k === 'arrow') shoot(src, 'arrow', 1, 0, 3, () => hit(1));
     else if (k === 'cannon') { G.tileFx(src, 'cannon'); [a, b].forEach((t, i) => after(.25 + i * .28, () => ball(src, () => hit(1), i))); }
     else if (k === 'rainbow') { G.tileFx(src, 'rainbow'); for (let i = 0; i < 3; i++) after(.2 + i * .24, () => ball(src, () => hit(1), i, true)); }
-    else if (k === 'cloudy') { G.tileFx(src, 'cloudy'); after(.3, () => { snd('wind'); for (let i = 0; i < 30; i++) after(i * .018, () => { const d = Math.hypot(S.x - src.x, S.z - src.z) || 1; W.fx.add(src.x, src.y + 3, src.z, (S.x - src.x) / d * 26, GF.fr(-1, 1), (S.z - src.z) / d * 26, .9, 1, 0xffffff, 0, .3); }); back(1); }); }
+    else if (k === 'cloudy') { G.tileFx(src, 'cloudy'); after(.3, () => { snd('wind'); for (let i = 0; i < 30; i++) after(i * .018, () => { const d = Math.hypot(S.x - src.x, S.z - src.z) || 1; W.fx.add(src.x, src.y + 3, src.z, (S.x - src.x) / d * 26, GF.fr(-1, 1), (S.z - src.z) / d * 26, .9, 1, 0xffffff, 0, .3); }); hit(1); back(1); }); }
     else if (k === 'unicorn') shoot(src, 'unicorn', 1, 0, 3.6, () => { hit(2); back(2); }, { arc: 1.4, dur: .7 });
-    else if (k === 'tornado') shoot(src, 'tornado', 1, 0, 5, () => { snd('wind'); back(3); W.fx.burst(S.x, S.y + 3, S.z, 60, { sp: 8, up: 8, size: .7 }); }, { arc: 0, dur: 1, ease: ease.io });
+    else if (k === 'tornado') shoot(src, 'tornado', 1, 0, 5, () => { snd('wind'); hit(1); back(3); W.fx.burst(S.x, S.y + 3, S.z, 60, { sp: 8, up: 8, size: .7 }); }, { arc: 0, dur: 1, ease: ease.io });
     else if (k === 'royals') { [a, b].forEach((t, i) => after(i * .3, () => shoot(t, t.art, 1, 0, 4, () => { if (i) { hit(1); back(3); } else hit(2); }, { dur: .7 }))); }
     else if (k === 'freeze') { shoot(src, 'freeze', 1, 0, 3, () => hit(1), { spin: 9 }); const L = GF.shuffle(G.tiles.filter(t => !t.matched && !t.up && !t.rock && !t.frozen && !G.flips.some(f => partner(f, t)))), pickd = []; for (const t of L) if (pickd.length < 2 && !pickd.some(q => partner(q, t))) pickd.push(t); pickd.forEach((t, i) => after(.35 + i * .3, () => { if (t.matched || t.up) return; t.frozen = true; t.peek = 0; setUp(t, true); t.seen++; snd('freeze'); W.fx.burst(t.x, t.y + 1, t.z, 24, { colors: [0xbff4ff, 0xffffff, 0x7fdcff], sp: 4 }); })); }
     else if (k === 'guard') { shoot(src, 'guard', 1, 0, 3.4, () => hit(1)); after(.5, () => { G.shields++; shieldsUi(); snd('shield'); W.fx.burst(GF.GATE.x, 5, 0, 40, { sp: 6 }); ui().hud(); }); }
     else if (k === 'cube') shoot(src, 'cube', 1, 0, 3.4, () => { hit(1); if (G.phase === 'play') cube(); }, { spin: 5, dur: .75 });
-    else if (k === 'sparkler') { shoot(src, 'sparkler', 1, 0, .01, () => { }); G.tileFx(src, 'sparkler'); const L = GF.shuffle(G.tiles.filter(t => !t.matched && !t.up)).sort((p, q) => p.seen - q.seen).slice(0, 4); L.forEach((t, i) => after(.3 + i * .18, () => { peek(t, 4); snd('peek', i); W.fx.burst(t.x, t.y + 1, t.z, 18, { colors: [0xffe27a, 0xffffff] }); })); }
+    else if (k === 'sparkler') { shoot(src, 'sparkler', 1, 0, 3, () => hit(1), { spin: 6 }); G.tileFx(src, 'sparkler'); const L = GF.shuffle(G.tiles.filter(t => !t.matched && !t.up)).sort((p, q) => p.seen - q.seen).slice(0, 4); L.forEach((t, i) => after(.3 + i * .18, () => { peek(t, 4); snd('peek', i); W.fx.burst(t.x, t.y + 1, t.z, 18, { colors: [0xffe27a, 0xffffff] }); })); }
     else if (k === 'hole') hole(mid);
   }
   G.power = power;

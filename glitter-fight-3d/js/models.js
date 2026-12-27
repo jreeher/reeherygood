@@ -334,14 +334,14 @@
     arrow: { name: 'Feather Arrow', dmg: 1, push: 0, c: '#ff9ecb', say: '1 hit!' },
     cannon: { name: 'Cumulus Cannon', dmg: 2, push: 0, c: '#ff6b6b', say: '2 hits!' },
     rainbow: { name: 'Rain-Bow', dmg: 3, push: 0, c: '#ffb23e', say: '3 hits!' },
-    cloudy: { name: 'Cloudy', dmg: 0, push: 1, c: '#6cc6ff', say: 'Blown back 1!' },
+    cloudy: { name: 'Cloudy', dmg: 1, push: 1, c: '#6cc6ff', say: '1 hit and back 1!' },
     unicorn: { name: 'Unicorn Horn', dmg: 2, push: 2, c: '#b06bff', say: '2 hits and back 2!' },
-    tornado: { name: 'Rainbow Tornado', dmg: 0, push: 3, c: '#ff7a3d', say: 'Spun back 3!' },
+    tornado: { name: 'Rainbow Tornado', dmg: 1, push: 3, c: '#ff7a3d', say: '1 hit and back 3!' },
     royals: { name: 'Rainbow Royals', dmg: 3, push: 3, c: '#ffd84d', say: '3 hits and back 3!' },
     freeze: { name: 'Freeze Wand', dmg: 1, push: 0, c: '#5fe0ff', say: '1 hit! Two tiles stay up' },
     guard: { name: 'Glitter Guard', dmg: 1, push: 0, c: '#8fa3ff', say: '1 hit! The castle has a shield' },
     cube: { name: 'Gelatinous Cube', dmg: 1, push: 0, c: '#ff8ff0', say: '1 hit! Smashy is stuck' },
-    sparkler: { name: 'Sparkler', dmg: 0, push: 0, c: '#ffe27a', say: 'Peek at 4 tiles!' },
+    sparkler: { name: 'Sparkler', dmg: 1, push: 0, c: '#ffe27a', say: '1 hit! Peek at 4 tiles' },
     hole: { name: 'Glitter Hole', dmg: 1, push: 0, c: '#5b6be0', say: '1 hit! Rocks and minions gone' }
   };
   const SZ = 3.7, FS = SZ - .34;
