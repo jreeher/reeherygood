@@ -45,7 +45,12 @@
     '74:4 81:6 79:2 77:4', '82:6 81:2 77:4 74:4', '77:4 81:4 84:6 82:2', '79:12 76:4', '82:4 79:4 74:4 79:4', '77:4 82:6 81:2 79:4', '76:4 79:4 84:8', '78:4 81:4 86:8'].map(b => { const o = {}; let q = 0; b.split(' ').forEach(x => { const [n, l] = x.split(':').map(Number); if (n) o[q] = [n, l]; q += l; }); return o; });
   let hall = null;
   function room() {   // a big hall for the orchestra to ring in
-    if (hall || !ac.createConvolver) return; const n = Math.floor(ac.sampleRate * 2.2), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.75 - .5 * k); d[i] = lp * Math.pow(1 - k, 3.2); } }
+    if (hall) return;
+    if (matchMedia('(pointer: coarse)').matches) {   // phones and tablets get two soft echoes instead, which cost almost nothing
+      if (!ac.createDelay) return; hall = ac.createDelay(1); hall.delayTime.value = .23; const h2 = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), lp = ac.createBiquadFilter(); h2.delayTime.value = .31; fb.gain.value = .42; wet.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 2200;
+      music.connect(hall); hall.connect(lp); lp.connect(h2); h2.connect(fb); fb.connect(hall); lp.connect(wet); h2.connect(wet); wet.connect(master); return;
+    }
+    if (!ac.createConvolver) return; const n = Math.floor(ac.sampleRate * 2.2), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { const k = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.75 - .5 * k); d[i] = lp * Math.pow(1 - k, 3.2); } }
     hall = ac.createConvolver(); hall.buffer = b; const w = ac.createGain(); w.gain.value = .55; music.connect(hall); hall.connect(w); w.connect(master);
   }
   // one held note: detuned waves through a filter that opens and settles
